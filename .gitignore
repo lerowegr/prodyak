@@ -1,0 +1,10 @@
+.DS_Store
+.venv/
+__pycache__/
+data/
+.env
+*.xlsx
+~$*
+Брендбук/
+node_modules/
+dist/

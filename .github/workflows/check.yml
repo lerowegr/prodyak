@@ -1,0 +1,21 @@
+name: Проверка MVP
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Проверить правила и одновременные нажатия
+        run: python3 -m unittest discover -s tests -v
+      - name: Собрать сайт и запустить демонстрационную игру
+        run: docker compose up --build --wait -d
+      - name: Проверить доступность игрового экрана
+        run: |
+          curl -fsS http://127.0.0.1:8765/screen > /dev/null
+          curl -fsS http://127.0.0.1:8765/api/state | python3 -c 'import json,sys; s=json.load(sys.stdin); assert s["role"]=="screen" and len(s["questions"])>0'
+      - if: always()
+        run: docker compose down

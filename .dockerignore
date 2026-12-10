@@ -1,0 +1,11 @@
+.git
+.venv
+**/node_modules
+**/dist
+**/__pycache__
+data
+.env
+*.xlsx
+Брендбук
+.github
+tests
