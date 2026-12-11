@@ -13,10 +13,12 @@ const done = computed(()=>cards.value.filter(q=>props.s.played.includes(q.id)).l
 const active = computed(()=>props.s.questions.find(q=>q.id===props.s.active))
 const isUrl = v=>/^https?:\/\//i.test(v || '')
 const clipId = computed(() => active.value?.clip)
+const revealing = computed(() => props.s.phase === 'reveal')
 const showingClip = computed(() => props.video && clipId.value &&
-  (props.s.phase !== 'reveal' || props.s.playing))
+  (!revealing.value || props.s.playing))
+const autoplayClip = computed(() => revealing.value || !!active.value?.play_question_clip)
 const clipFailed = ref(false)
-watch(() => [active.value?.id, props.s.phase === 'reveal', props.s.replay], () => {
+watch(() => [active.value?.id, revealing.value, props.s.replay], () => {
   clipFailed.value = false
 })
 const subtitle = computed(()=>{
@@ -51,11 +53,11 @@ const subtitle = computed(()=>{
     </div>
   </div>
   <div v-else-if="s.phase==='finished'" class="winner"><span class="roundtag">Победитель</span><h1>{{s.names[s.winner]}}</h1><strong>{{s.scores[s.winner]}} очков</strong></div>
-  <article v-else-if="active" :key="active.id+'-'+(s.phase==='reveal')+'-'+s.replay" class="question" :class="['phase-'+s.phase, {'has-clip':showingClip}]">
+  <article v-else-if="active" :key="active.id+'-'+revealing+'-'+s.replay" class="question" :class="['phase-'+s.phase, {'has-clip':showingClip}]">
     <div class="questionmeta"><b>{{active.theme}}</b><span>{{active.value}} очков</span></div>
     <div v-if="showingClip" class="clipframe">
       <video v-if="!clipFailed" class="clip" :src="'/clips/'+clipId+'.mp4'"
-        autoplay :muted="s.phase!=='reveal'" :controls="s.phase==='reveal'" playsinline
+        preload="auto" :autoplay="autoplayClip" :muted="!revealing" :controls="revealing" playsinline
         @error="clipFailed=true"/>
       <p v-else role="status">Видеофайл недоступен на сервере</p>
     </div>
