@@ -91,7 +91,10 @@ html:has(body.transparent),body.transparent{background:transparent!important}.si
 @media(max-width:850px){.hostlayout{grid-template-columns:1fr}.cover{gap:25px}.entrance h1{font-size:8vw}.panel{padding:16px}}
 @media(max-width:620px){.mast{height:60px}.cover{grid-template-columns:1fr;gap:22px}.poster{aspect-ratio:1.65}.entrance h1{font-size:52px;margin:12px 0 20px}.entrance h1 br{display:none}.entrance h1 em{margin-left:.16em}.identity img{width:32px;height:32px}.stage{padding:6px}.gameview{padding:10px}.score{grid-template-columns:1fr;padding:6px}.score strong{grid-column:1;grid-row:auto}.themerow h3{font-size:12px}.themerow{grid-template-columns:minmax(0,1.65fr) repeat(5,minmax(0,1fr))}.buzzer{gap:6px}.buzzer button{min-width:120px}.buzzer kbd{display:none}.buzzer b{font-size:13px}.hostlayout{padding:6px}.toolbar{gap:5px}.toolbar a{font-size:.78rem}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
-.clip{display:block;aspect-ratio:16/9;width:auto;max-width:100%;height:clamp(120px,30vh,430px);margin:.5em auto;border:0;background:#000;animation:clip-in .45s .1s cubic-bezier(.2,.85,.25,1) backwards}.answerbody{overflow-wrap:anywhere}
+.clip{display:block;aspect-ratio:16/9;width:auto;max-width:100%;height:clamp(120px,30vh,430px);margin:.5em auto;border:0;background:#000;object-fit:contain;animation:clip-in .45s .1s cubic-bezier(.2,.85,.25,1) backwards}.answerbody{overflow-wrap:anywhere}
+.clip.portrait{aspect-ratio:9/16;height:clamp(220px,46vh,540px)}
+.question-clip{height:clamp(140px,32vh,450px);margin:.1em auto .2em}.promptbody .question-clip{box-shadow:0 .4em 1.4em #0007}
+.promptbody.clipquestion{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.55em}.clipquestion h2{font-size:clamp(16px,1.9cqw,36px);text-align:center;color:var(--muted);letter-spacing:.01em}
 
 .entrance h1{letter-spacing:-.043em}.boardtitle h1,.themerow h3,.tile{letter-spacing:-.015em}
 .poster-label{font-family:'Guano Apes',var(--display)}.tabs .on:not(:disabled):hover{color:var(--ink);background:var(--lime)}

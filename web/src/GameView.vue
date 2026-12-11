@@ -15,12 +15,16 @@ const isUrl = v=>/^https?:\/\//i.test(v || '')
 const localVideo = ref(true)
 watch(()=>[active.value?.id, props.s.replay],()=>{localVideo.value=true})
 const clipId=computed(()=>{
+  if (active.value?.clip) return active.value.clip
   if (!isUrl(active.value?.answer)) return ''
   let u
   try { u=new URL(active.value.answer) } catch { return '' }
   const id=u.hostname==='youtu.be'?u.pathname.slice(1):['www.youtube.com','youtube.com'].includes(u.hostname)?u.searchParams.get('v'):''
   return /^[a-zA-Z0-9_-]{11}$/.test(id || '') ? id : ''
 })
+const portrait=computed(()=>Boolean(active.value?.vertical))
+const clipEmbed=computed(()=>'https://www.youtube-nocookie.com/embed/'+clipId.value+'?autoplay=1&playsinline=1')
+const clipQuestionEmbed=computed(()=>clipEmbed.value+'&mute=1&loop=1&playlist='+clipId.value+'&controls=0')
 const subtitle = computed(()=>{
   const s=props.s
   if (s.phase==='speaking') return 'Отвечает · '+s.names[s.speaker]
@@ -55,14 +59,21 @@ const subtitle = computed(()=>{
     <div class="questionmeta"><b>{{active.theme}}</b><span>{{active.value}} очков</span></div>
     <div v-if="s.phase==='reveal'" class="answerbody"><small>Правильный ответ</small>
       <template v-if="video && s.playing && clipId">
-        <video v-if="localVideo" class="clip" :src="'/clips/'+clipId+'.mp4'" autoplay controls playsinline @error="localVideo=false"/>
-        <iframe v-else class="clip" :src="'https://www.youtube-nocookie.com/embed/'+clipId+'?autoplay=1'" title="Видеоответ" allow="autoplay; encrypted-media" allowfullscreen/>
+        <video v-if="localVideo" :class="['clip',{portrait}]" :src="'/clips/'+clipId+'.mp4'" autoplay controls playsinline @error="localVideo=false"/>
+        <iframe v-else :class="['clip',{portrait}]" :src="clipEmbed" title="Видеоответ" allow="autoplay; encrypted-media" allowfullscreen/>
       </template>
       <h2 v-else>{{isUrl(active.answer)?'Видеоответ':active.answer}}</h2>
       <a v-if="host && isUrl(active.answer)" :href="active.answer" target="_blank" rel="noopener noreferrer">Открыть ролик ↗</a>
     </div>
-    <div v-else class="promptbody" :class="{illustrated:active.image}">
-      <img v-if="active.image" :src="'/media/'+active.image" alt="Иллюстрация к вопросу">
+    <div v-else class="promptbody" :class="{illustrated:active.image && !(video && clipId),clipquestion:video && clipId}">
+      <template v-if="video && clipId">
+        <video v-if="localVideo" :class="['clip','question-clip',{portrait}]" :src="'/clips/'+clipId+'.mp4'"
+          :poster="active.image ? '/media/'+active.image : null" autoplay muted loop playsinline
+          @error="localVideo=false"/>
+        <iframe v-else :class="['clip','question-clip',{portrait}]" :src="clipQuestionEmbed" title="Видеовопрос"
+          allow="autoplay; encrypted-media" allowfullscreen/>
+      </template>
+      <img v-if="active.image && !(video && clipId)" :src="'/media/'+active.image" alt="Иллюстрация к вопросу">
       <h2 v-if="active.prompt">{{active.prompt}}</h2>
     </div>
     <div class="signal" aria-live="polite">{{subtitle}}</div>

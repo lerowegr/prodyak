@@ -45,6 +45,36 @@ class GameTest(unittest.TestCase):
         self.act("finish")
         self.assertEqual(self.store.read()[1]["winner"], 2)
 
+    def test_reveal_starts_video_answer_with_sound(self):
+        with tempfile.TemporaryDirectory() as folder:
+            pack = json.loads((Path(__file__).parents[1] / "app/demo.json").read_text())
+            pack["questions"][0]["answer"] = "https://youtu.be/abcdefghijk"
+            (Path(folder) / "pack.json").write_text(json.dumps(pack))
+            store = Store(folder)
+            rev = store.read()[0]
+            store.commit(rev, "select", {"id": pack["questions"][0]["id"]})
+            store.commit(rev + 1, "reveal", {})
+            state = store.read()[1]
+            self.assertEqual(state["phase"], "reveal")
+            self.assertTrue(state["playing"])
+            store.commit(rev + 2, "play", {})
+            self.assertFalse(store.read()[1]["playing"])
+
+    def test_reveal_starts_local_clip_with_sound(self):
+        with tempfile.TemporaryDirectory() as folder:
+            pack = json.loads((Path(__file__).parents[1] / "app/demo.json").read_text())
+            pack["questions"][0].update(clip="tt-r20c2-01", answer="со звуком")
+            (Path(folder) / "pack.json").write_text(json.dumps(pack))
+            store = Store(folder)
+            rev = store.read()[0]
+            store.commit(rev, "select", {"id": pack["questions"][0]["id"]})
+            store.commit(rev + 1, "reveal", {})
+            state = store.read()[1]
+            self.assertEqual(state["phase"], "reveal")
+            self.assertTrue(state["playing"])
+            store.commit(rev + 2, "play", {})
+            self.assertFalse(store.read()[1]["playing"])
+
     def test_all_questions_and_tie(self):
         with self.assertRaises(RuleError):
             self.act("finish")

@@ -53,9 +53,11 @@ def state(response: Response, authorization: str = Header(default="")):
     for q in s["questions"]:
         card = {k: q[k] for k in ("id", "round", "theme", "value")}
         if private:
-            card.update(q, ready=game.ready(q))
+            card.update(q, ready=game.ready(q), clip=game.clip_id(q),
+                        vertical=bool(q.get("vertical")))
         elif q["id"] == s["active"]:
-            card.update(prompt=q["prompt"], image=q.get("image"), eligible=q.get("eligible"))
+            card.update(prompt=q["prompt"], image=q.get("image"), eligible=q.get("eligible"),
+                        clip=game.clip_id(q), vertical=bool(q.get("vertical")))
             if s["phase"] == "reveal":
                 card["answer"] = q["answer"]
         cards.append(card)

@@ -161,6 +161,7 @@
 .mixgame .questionmeta b { font-size: 2.4cqw }
 .mixgame .signal, .mixgame .questionmeta span, .mixgame .answerbody small { font-size: 1.65cqw }
 .mixgame .clip, .mixgame .promptbody img { max-height: 24cqw; max-width: 100% }
+.mixgame .clip.portrait { max-height: 30cqw }
 .mixgame .winner h1 { font-size: 6cqw }
 
 @keyframes foil-turn {

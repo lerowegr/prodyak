@@ -82,7 +82,7 @@ function eligible(i){return !p.s.attempted.includes(i) && (!active.value?.eligib
       </div>
       <div v-if="s.phase==='speaking'" class="btns"><button class="primary" :disabled="busy" @click="act('correct')">Верно +{{active.value}}</button><button :disabled="busy" @click="act('wrong')">Неверно −{{active.value}}</button></div>
       <button v-if="['reading','open','judged'].includes(s.phase)" :disabled="busy" @click="act('reveal')">Показать ответ</button>
-      <button v-if="s.phase==='reveal' && /^https?:/.test(active.answer)" :disabled="busy" @click="act('play')">{{s.playing?'Скрыть ролик':'Воспроизвести на экране'}}</button>
+      <button v-if="s.phase==='reveal' && active.clip" :disabled="busy" @click="act('play')">{{s.playing?'Скрыть ролик':'Воспроизвести на экране'}}</button>
       <button v-if="s.motion" :disabled="busy" @click="act('replay')">Повторить показ</button>
       <button v-if="s.phase==='reveal'" class="primary" :disabled="busy" @click="act('close')">Вернуться на поле →</button>
       <button v-if="!s.attempted.length && !active.extra && ['reading','open','speaking'].includes(s.phase)" :disabled="busy" @click="act('defer')">Отложить вопрос</button>

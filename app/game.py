@@ -1,5 +1,7 @@
 """Rules for a single live episode. SQLite serializes commands in store.py."""
+import re
 import time
+from urllib.parse import parse_qs, urlparse
 
 
 class RuleError(ValueError):
@@ -9,6 +11,37 @@ class RuleError(ValueError):
 def require(condition, message):
     if not condition:
         raise RuleError(message)
+
+
+def video_id(value):
+    if not isinstance(value, str) or not value.startswith(("https://", "http://")):
+        return ""
+    try:
+        url = urlparse(value)
+    except ValueError:
+        return ""
+    host = (url.hostname or "").lower()
+    if host == "youtu.be":
+        candidate = url.path.strip("/").split("/")[0]
+    elif host in {"youtube.com", "www.youtube.com", "m.youtube.com",
+                  "youtube-nocookie.com", "www.youtube-nocookie.com"}:
+        parts = url.path.strip("/").split("/")
+        if parts[0] in {"shorts", "embed", "live"} and len(parts) > 1:
+            candidate = parts[1]
+        else:
+            candidate = parse_qs(url.query).get("v", [""])[0]
+    else:
+        return ""
+    return candidate if re.fullmatch(r"[a-zA-Z0-9_-]{11}", candidate) else ""
+
+
+def clip_id(q):
+    if not q:
+        return ""
+    clip = q.get("clip")
+    if isinstance(clip, str) and re.fullmatch(r"[a-zA-Z0-9_-]{11}", clip):
+        return clip
+    return video_id(q.get("answer"))
 
 
 def ready(q):
@@ -71,7 +104,7 @@ def apply(s, op, d):
         require(q, "Откройте карточку")
         s["replay"] = s.get("replay", 0) + 1
     elif op == "play":
-        require(phase == "reveal" and q["answer"].startswith(("https://", "http://")), "Сначала раскройте видеоответ")
+        require(phase == "reveal" and clip_id(q), "Сначала раскройте видеоответ")
         s["playing"] = not s.get("playing", False)
         s["replay"] = s.get("replay", 0) + 1
     elif op == "motion":
@@ -98,7 +131,7 @@ def apply(s, op, d):
             s.update(phase="reading", speaker=None, began=None)
     elif op == "reveal":
         require(phase in ("judged", "reading", "open"), "Сначала завершите ответ")
-        s.update(phase="reveal")
+        s.update(phase="reveal", playing=bool(q and clip_id(q)))
     elif op in ("close", "defer"):
         if op == "close":
             require(phase == "reveal", "Сначала покажите ответ")
