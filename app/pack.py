@@ -42,14 +42,29 @@ def import_book(source, destination, sheet_name):
             continue
         if not title or not round_no:
             continue
+        # The answer can move down when the question spans several rows.
+        end = row + 1
+        while end <= sheet.max_row and not cell_text(sheet, end, 1):
+            end += 1
+        answer_row = max((r for r in range(row + 2, end)
+                          if any(cell_text(sheet, r, c) for c in range(2, 7))),
+                         default=row + 2)
+        notes = [cell_text(sheet, r, 7) for r in range(row + 1, end)]
+        note = "\n".join(filter(None, notes))
+        if title.startswith(("http://", "https://")) and "мем" in note.lower():
+            note = f"{note}\nСсылка в заголовке темы: {title}"
+            title = "Угадай старый мем"
         for col in range(2, 7):
             price = sheet.cell(row, col).value
             if not isinstance(price, (float, int)):
                 continue
+            prompt = "\n".join(filter(None, (cell_text(sheet, r, col)
+                                               for r in range(row + 1, answer_row))))
+            image = next((pictures[r, col] for r in range(row + 1, answer_row)
+                          if (r, col) in pictures), None)
             rows.append(dict(id=f"r{row}c{col}", round=round_no, theme=title,
-                             value=int(price), prompt=cell_text(sheet, row+1, col),
-                             answer=cell_text(sheet, row+2, col), image=pictures.get((row+1,col)),
-                             note=cell_text(sheet, row+1, 7)))
+                             value=int(price), prompt=prompt, answer=cell_text(sheet, answer_row, col),
+                             image=image, note=note))
     book.close()
     if not rows:
         raise ValueError("На листе не найдены игровые ячейки")

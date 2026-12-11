@@ -1,0 +1,178 @@
+/* A fixed 16:9 broadcast canvas scales as one unit, including its camera cutouts. */
+.mix-viewport {
+  height: 100svh;
+  display: grid;
+  place-items: center;
+}
+.mix {
+  width: min(100vw, 177.77778svh);
+  aspect-ratio: 16 / 9;
+  container-type: size;
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  --left: 2.5cqw;
+  --middle: 36.875cqw;
+  --right: 71.25cqw;
+  --upper: 15cqh;
+  --lower: 60cqh;
+  --camera-w: 26.25cqw;
+  --camera-h: 32.22222cqh;
+}
+.mix-backdrop {
+  position: absolute;
+  inset: 0;
+  background:
+    repeating-linear-gradient(123deg, transparent 0 1.2cqw, #7d45972c 1.2cqw 1.3cqw) right -3% top / 18% 100% no-repeat,
+    linear-gradient(118deg, transparent 29%, #74234c88 29.1%, transparent 36%),
+    radial-gradient(ellipse at 2% 25%, #49223299, transparent 54%),
+    linear-gradient(100deg, #17141bdc, #15141be0),
+    url('/brand/grain.webp') center / 38%;
+  --solid: linear-gradient(#000 0 0);
+  mask-image: var(--solid), var(--solid), var(--solid), var(--solid), var(--solid);
+  mask-position: 0 0, var(--left) var(--upper), var(--left) var(--lower),
+    var(--middle) var(--lower), var(--right) var(--lower);
+  mask-size: 100% 100%, var(--camera-w) var(--camera-h), var(--camera-w) var(--camera-h),
+    var(--camera-w) var(--camera-h), var(--camera-w) var(--camera-h);
+  mask-repeat: no-repeat;
+  mask-composite: exclude;
+}
+.mix-logo {
+  position: absolute;
+  top: 1.9cqh;
+  left: var(--left);
+  height: 11cqh;
+  transform: rotate(-6deg);
+}
+.mix-emblem {
+  position: absolute;
+  left: 23cqw;
+  top: 1.8cqh;
+  height: 10cqh;
+  aspect-ratio: 1.5;
+  perspective: 26cqw;
+}
+.foil-star {
+  position: absolute;
+  inset: 0;
+  transform-style: preserve-3d;
+  transform: rotateZ(-14deg) rotateY(-27deg) rotateX(10deg);
+  animation: foil-turn .48s ease-out;
+}
+.foil-star i {
+  position: absolute;
+  inset: 0;
+  transform: translateZ(calc(var(--layer) * .14cqw));
+  clip-path: polygon(0 53%, 38% 38%, 39% 0, 57% 31%, 99% 7%, 71% 50%, 95% 67%, 59% 68%, 41% 100%, 41% 69%);
+  background: #537300;
+}
+.foil-star i:last-child {
+  background: linear-gradient(130deg, #fcffc8 8%, #c6ff32 30%, #a4e500 53%, #4f7900 54%, #c1fb2c 80%);
+}
+.cam {
+  position: absolute;
+  width: var(--camera-w);
+  height: var(--camera-h);
+  top: var(--lower);
+  left: var(--left);
+  --trim: var(--pink);
+  border: .16cqw solid #d5ced5;
+  box-shadow: 0 0 0 .22cqw #161319, .3cqw .38cqw 0 #09080b;
+}
+.cam-0 { top: var(--upper) }
+.cam-2 { left: var(--middle); --trim: var(--lime) }
+.cam-3 { left: var(--right); --trim: #b884ff }
+.cam::before {
+  content: '';
+  position: absolute;
+  top: -.17cqw;
+  left: -.17cqw;
+  width: 3cqw;
+  height: .42cqw;
+  background: var(--trim);
+}
+.cam.hot { border-color: var(--lime); box-shadow: 0 0 0 .23cqw var(--lime) }
+.cam.hot::before { width: 100%; background: var(--lime); transform-origin: left; animation: cue-line .25s ease-out }
+.camera-score {
+  position: absolute;
+  top: 0;
+  right: 0;
+  background: #131217;
+  color: var(--paper);
+  min-width: 2.8cqw;
+  text-align: center;
+  font: 800 2.3cqw/1 var(--display);
+  padding: .38cqw .68cqw;
+  border-bottom: .2cqw solid var(--trim);
+  font-variant-numeric: tabular-nums;
+  transform-origin: center top;
+  animation: points-flip .38s ease-out;
+}
+.nameplate {
+  position: absolute;
+  top: calc(100% + .55cqw);
+  left: 0;
+  right: 0;
+  display: flex;
+  gap: .75cqw;
+  align-items: baseline;
+  padding-left: .55cqw;
+  border-left: .22cqw solid var(--trim);
+  color: var(--paper);
+}
+.nameplate small { flex: none; font: 700 .66cqw/1 var(--sans); text-transform: uppercase; letter-spacing: .1em; color: #d3cad6 }
+.nameplate strong { font: 800 1.48cqw/1.05 var(--display); overflow-wrap: anywhere }
+.mix-preview .cam {
+  background:
+    linear-gradient(#9996, #9996) center / 1px 9% no-repeat,
+    linear-gradient(#9996, #9996) center / 6% 1px no-repeat,
+    repeating-linear-gradient(135deg, transparent 0 7px, #ffffff05 7px 8px),
+    radial-gradient(ellipse at 40% 40%, #403d46, #222127);
+}
+.mixgame {
+  position: absolute;
+  left: var(--middle);
+  right: 2.5cqw;
+  top: 4.5cqh;
+  bottom: 44cqh;
+  border: .16cqw solid #736271;
+  border-top: .33cqw solid var(--pink);
+  box-shadow: .4cqw .4cqw 0 #09080b;
+}
+.mixgame .gameview {
+  height: 100%;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  padding: 1.25cqw;
+  border: 0;
+}
+.broadcast-head, .broadcast-head > div { display: flex; align-items: center; gap: 1.3cqw }
+.broadcast-head { justify-content: space-between; margin-bottom: 1.6cqw }
+.broadcast-head h1 { font-size: 4.6cqw; text-transform: uppercase }
+.broadcast-head small { font-size: 1.4cqw }
+.broadcast-head .roundtag { font-size: 1.65cqw }
+.mixgame .matrix { height: 100%; grid-auto-rows: 1fr }
+.mixgame .themerow { animation: board-row .3s ease-out backwards; animation-delay: calc(var(--row) * 35ms) }
+.mixgame .themerow h3, .mixgame .tile { min-height: 0 }
+.mixgame .themerow h3 { font-size: 2.45cqw }
+.mixgame .tile { font-size: 3.4cqw }
+.mixgame .question, .mixgame .winner { min-height: 0; padding: 1cqw 0; gap: .8cqw }
+.mixgame .question { animation: card-turn .38s ease-out; transform-origin: 50% 20% }
+.mixgame .question h2 { font-size: 3.6cqw }
+.mixgame .questionmeta b { font-size: 2.4cqw }
+.mixgame .signal, .mixgame .questionmeta span, .mixgame .answerbody small { font-size: 1.65cqw }
+.mixgame .clip, .mixgame .promptbody img { max-height: 24cqw; max-width: 100% }
+.mixgame .winner h1 { font-size: 6cqw }
+
+@keyframes foil-turn {
+  from { transform: rotateZ(9deg) rotateY(71deg) rotateX(-15deg) }
+  to { transform: rotateZ(-14deg) rotateY(-27deg) rotateX(10deg) }
+}
+@keyframes board-row { from { transform: translateX(1.3cqw); opacity: .35 } }
+@keyframes cue-line { from { transform: scaleX(.05) } }
+@keyframes card-turn { from { transform: perspective(95cqw) rotateX(-12deg) translateY(.8cqw); opacity: .55 } }
+@keyframes points-flip { from { transform: perspective(14cqw) rotateX(-62deg); color: var(--lime) } }
+.no-motion .cam.hot::before { animation: none }
+@media (prefers-reduced-motion: reduce) {
+  .cam.hot::before { animation: none }
+}

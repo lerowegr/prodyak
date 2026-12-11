@@ -1,6 +1,6 @@
 <script setup>
 import {computed,ref,watch} from 'vue'
-const props = defineProps({s:Object, host:Boolean, video:Boolean, selected:String, viewRound:Number})
+const props = defineProps({s:Object, host:Boolean, broadcast:Boolean, video:Boolean, selected:String, viewRound:Number})
 defineEmits(['pick'])
 const round = computed(()=>props.viewRound || props.s.round)
 const cards = computed(()=>props.s.questions.filter(q=>q.round===round.value))
@@ -26,11 +26,16 @@ const subtitle = computed(()=>{
 </script>
 <template>
 <section class="gameview" :class="{'no-motion':!s.motion}">
-  <div class="game-head"><div class="identity"><img src="/brand/logo.webp" alt="PRODяк"><b>Своя игра</b></div><span class="roundtag">{{ active?.extra || cards[0]?.id.startsWith('extra-') ? 'Дополнительная игра' : 'Раунд '+String(round).padStart(2,'0') }}</span></div>
+  <div v-if="broadcast" class="broadcast-head">
+    <h1>{{s.phase==='board'?'Игровое поле':s.phase==='finished'?'Итоги игры':s.phase==='reveal'?'Ответ':'Вопрос'}}</h1>
+    <div><small v-if="s.phase==='board'">{{done}} / {{cards.length}} сыграно</small>
+      <span class="roundtag">{{cards[0]?.id.startsWith('extra-')?'Дополнительная игра':'Раунд '+String(round).padStart(2,'0')}}</span></div>
+  </div>
+  <div v-else class="game-head"><div class="identity"><img src="/brand/logo.webp" alt="PRODяк"><b>Своя игра</b></div><span class="roundtag">{{ active?.extra || cards[0]?.id.startsWith('extra-') ? 'Дополнительная игра' : 'Раунд '+String(round).padStart(2,'0') }}</span></div>
   <div v-if="s.phase==='board'" class="boardview">
-    <div class="boardtitle"><h1>Игровое поле</h1><div class="count"><b>{{done}} / {{cards.length}}</b><span>сыграно</span></div></div>
+    <div v-if="!broadcast" class="boardtitle"><h1>Игровое поле</h1><div class="count"><b>{{done}} / {{cards.length}}</b><span>сыграно</span></div></div>
     <div class="matrix">
-      <div v-for="theme in themes" :key="theme" class="themerow">
+      <div v-for="(theme,row) in themes" :key="theme" class="themerow" :style="{'--row':row}">
         <h3>{{theme}}</h3>
         <component :is="host?'button':'div'" v-for="q in cards.filter(c=>c.theme===theme)" :key="q.id" class="tile"
           :class="{used:s.played.includes(q.id), chosen:selected===q.id,draft:host&&!q.ready}"
@@ -57,7 +62,7 @@ const subtitle = computed(()=>{
     </div>
     <div class="signal" aria-live="polite">{{subtitle}}</div>
   </article>
-  <div class="scores">
+  <div v-if="!broadcast" class="scores">
     <div v-for="(name,i) in s.names" :key="i" class="score" :class="{speaking:s.speaker===i}">
       <small>Игрок 0{{i+1}}</small><b>{{name}}</b><strong :key="s.scores[i]">{{s.scores[i]}}</strong>
     </div>
