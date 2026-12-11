@@ -16,6 +16,8 @@ const clipId = computed(() => active.value?.clip)
 const revealing = computed(() => props.s.phase === 'reveal')
 const showingClip = computed(() => props.video && clipId.value &&
   (!revealing.value || props.s.playing))
+const sourceStill = computed(() => !revealing.value && !active.value?.play_question_clip
+  ? active.value?.image : null)
 const autoplayClip = computed(() => revealing.value || !!active.value?.play_question_clip)
 const clipFailed = ref(false)
 watch(() => [active.value?.id, revealing.value, props.s.replay], () => {
@@ -56,7 +58,8 @@ const subtitle = computed(()=>{
   <article v-else-if="active" :key="active.id+'-'+revealing+'-'+s.replay" class="question" :class="['phase-'+s.phase, {'has-clip':showingClip}]">
     <div class="questionmeta"><b>{{active.theme}}</b><span>{{active.value}} очков</span></div>
     <div v-if="showingClip" class="clipframe">
-      <video v-if="!clipFailed" class="clip" :src="'/clips/'+clipId+'.mp4'"
+      <img v-if="sourceStill" class="clip" :src="'/media/'+sourceStill" alt="Кадр из задания">
+      <video v-else-if="!clipFailed" class="clip" :src="'/clips/'+clipId+'.mp4'"
         preload="auto" :autoplay="autoplayClip" :muted="!revealing" :controls="revealing" playsinline
         @error="clipFailed=true"/>
       <p v-else role="status">Видеофайл недоступен на сервере</p>
