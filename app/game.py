@@ -109,13 +109,9 @@ def apply(s, op, d):
         s["replay"] = s.get("replay", 0) + 1
     elif op == "motion":
         s["motion"] = not s["motion"]
-    elif op == "open":
-        require(phase == "reading" and len(s["attempted"]) < 3, "Приём недоступен")
-        s.update(phase="open", began=time.time(), buzzed=None)
-    elif op in ("buzz", "assign"):
+    elif op == "assign":
         player = seat(d.get("seat"))
-        require(phase == "open" or (op == "assign" and phase in ("reading", "speaking")),
-                "Приём закрыт")
+        require(phase in ("reading", "open", "speaking"), "Приём закрыт")
         require(player not in s["attempted"], "Этот игрок уже отвечал")
         if q.get("eligible") is not None:
             require(player in q["eligible"], "Вопрос для лидеров")

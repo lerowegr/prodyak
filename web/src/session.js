@@ -1,13 +1,34 @@
 import {ref, onMounted, onBeforeUnmount} from 'vue'
 
+function startParam() {
+  const raw = window.Telegram?.WebApp?.initDataUnsafe?.start_param
+    || new URLSearchParams(location.search).get('tgWebAppStartParam')
+    || ''
+  const value = raw.replace(/^(?:key|host|seat[123]?|player[123]?)[_-]/i, '')
+  return /^[A-Za-z0-9_-]{16,}$/.test(value) ? value : ''
+}
+
+function initialCredential(storageKey) {
+  const query = new URLSearchParams(location.search)
+  const hash = new URLSearchParams(location.hash.slice(1))
+  const key = hash.get('key') || query.get('key') || ''
+  let credential = key || startParam() || sessionStorage.getItem(storageKey) || ''
+  if (key) {
+    hash.delete('key')
+    query.delete('key')
+    const search = query.toString()
+    const fragment = hash.toString()
+    history.replaceState(null, '', location.pathname
+      + (search ? '?' + search : '')
+      + (fragment ? '#' + fragment : ''))
+  }
+  if (credential) sessionStorage.setItem(storageKey, credential)
+  return credential
+}
+
 export function useSession(path) {
   const credentialKey = 'prodyak:' + path
-  const hash = new URLSearchParams(location.hash.slice(1))
-  let credential = hash.get('key') || sessionStorage.getItem(credentialKey) || ''
-  if (hash.has('key')) {
-    sessionStorage.setItem(credentialKey, credential)
-    history.replaceState(null, '', location.pathname + location.search)
-  }
+  let credential = initialCredential(credentialKey)
   const state = ref(null), error = ref(''), online = ref(false), busy = ref(false)
   const protectedPage = path === '/host' || path.startsWith('/player/')
   const locked = ref(protectedPage && !credential)
@@ -65,15 +86,29 @@ export function useSession(path) {
       return false
     } finally { busy.value = false }
   }
+  function wake() {
+    if (disposed || document.visibilityState === 'hidden') return
+    if (!locked.value) refresh()
+    if (!socket || socket.readyState === WebSocket.CLOSED) {
+      clearTimeout(reconnect)
+      connect()
+    }
+  }
   onMounted(() => {
     if (path === '/') return
     if (!locked.value) refresh()
     connect()
     fallback = setInterval(() => { if (!locked.value && socket.readyState !== WebSocket.OPEN) refresh() }, 2000)
+    document.addEventListener('visibilitychange', wake)
+    window.addEventListener('online', wake)
+    window.addEventListener('pageshow', wake)
   })
   onBeforeUnmount(() => {
     disposed = true
     clearTimeout(reconnect); clearInterval(fallback); socket?.close()
+    document.removeEventListener('visibilitychange', wake)
+    window.removeEventListener('online', wake)
+    window.removeEventListener('pageshow', wake)
   })
   return {state,error,online,busy,locked,login,act}
 }

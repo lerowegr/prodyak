@@ -9,7 +9,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7.0.1
-      - name: Проверить правила и одновременные нажатия
+      - name: Проверить правила и назначения ведущей
         run: python3 -m unittest discover -s tests -v
       - name: Собрать сайт и запустить демонстрационную игру
         run: docker compose up --build --wait -d

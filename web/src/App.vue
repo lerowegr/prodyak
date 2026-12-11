@@ -1,5 +1,5 @@
 <script setup>
-import {computed,ref,onMounted,onBeforeUnmount} from 'vue'
+import {ref,onMounted} from 'vue'
 import {useSession} from './session.js'
 import Host from './Host.vue'
 import GameView from './GameView.vue'
@@ -8,13 +8,7 @@ const path=location.pathname.replace(/\/$/,'') || '/', home=path==='/', host=pat
 const player=path.startsWith('/player/'),studio=path.startsWith('/studio/')
 const {state:s,error,online,busy,locked,login,act}=useSession(path)
 const key=ref(''),seat=Number(path.split('/')[2])-1
-const active=computed(()=>s.value?.questions.find(q=>q.id===s.value.active))
-const allowed=computed(()=>player && online.value && s.value?.phase==='open' && !s.value.attempted.includes(seat) && (!active.value?.eligible || active.value.eligible.includes(seat)))
-const caption=computed(()=>allowed.value?'Ответить':s.value?.phase==='speaking' && s.value.speaker===seat?'Вы отвечаете':'Кнопка закрыта')
-function buzz(){if(allowed.value && !busy.value)act('buzz')}
-function press(e){if(player && e.code==='Space' && !locked.value && !e.repeat && !['INPUT','TEXTAREA'].includes(e.target.tagName)){e.preventDefault();buzz()}}
-onMounted(()=>{window.addEventListener('keydown',press);if(studio)document.body.classList.add('transparent')})
-onBeforeUnmount(()=>window.removeEventListener('keydown',press))
+onMounted(()=>{if(studio)document.body.classList.add('transparent')})
 </script>
 <template>
 <main v-if="home" class="landing">
@@ -39,7 +33,9 @@ onBeforeUnmount(()=>window.removeEventListener('keydown',press))
   <Host v-if="host" :s="s" :act="act" :busy="busy"/>
   <Studio v-else-if="studio" :s="s" :layout="path.split('/')[2]"/>
   <main v-else class="stage" :class="{participant:player}"><GameView :s="s" :video="!player"/>
-    <section v-if="player" class="buzzer"><div><small>Ваше место</small><b>{{s.names[seat]}}</b></div><button :disabled="!allowed || busy" class="primary" @click="buzz">{{caption}} <kbd>Пробел</kbd></button></section>
+    <section v-if="player" class="player-status"><div><small>Ваше место</small><b>{{s.names[seat]}}</b></div>
+      <span>{{s.phase==='speaking' && s.speaker===seat?'Вы отвечаете':'Физическая кнопка на площадке'}}</span>
+    </section>
   </main>
   <div v-if="!online" class="toast">Восстанавливаем связь…</div>
   <div v-else-if="error" class="toast" role="alert">{{error}} <button @click="error=''">Закрыть</button></div>

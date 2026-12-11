@@ -17,23 +17,22 @@ class GameTest(unittest.TestCase):
     def act(self, op, **data):
         return self.store.commit(self.store.read()[0], op, data)
 
-    def test_simultaneous_buzz_and_undo_after_restart(self):
+    def test_simultaneous_host_assignments_and_undo_after_restart(self):
         self.act("select", id="demo-1")
-        rev = self.act("open")
-        def buzz(i):
+        rev = self.store.read()[0]
+        def assign(i):
             try:
-                self.store.commit(rev, "buzz", {"seat":i})
+                self.store.commit(rev, "assign", {"seat": i})
                 return True
             except RuleError:
                 return False
         with concurrent.futures.ThreadPoolExecutor(2) as pool:
-            self.assertEqual(sum(pool.map(buzz, [0,1])), 1)
+            self.assertEqual(sum(pool.map(assign, [0,1])), 1)
         player = self.store.read()[1]["speaker"]
         self.act("wrong")
-        self.act("open")
         with self.assertRaises(RuleError):
-            self.act("buzz", seat=player)
-        self.act("buzz", seat=2)
+            self.act("assign", seat=player)
+        self.act("assign", seat=2)
         self.act("correct")
         self.store = Store(self.store.path)
         self.assertEqual(self.store.read()[1]["scores"][2], 100)

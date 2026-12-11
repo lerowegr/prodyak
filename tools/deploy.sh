@@ -62,6 +62,8 @@ import shutil
 import sys
 from pathlib import Path
 
+from app.game import clip_id
+
 src, dest = Path("data"), Path(sys.argv[1])
 pack = src / "pack.json"
 if not pack.is_file() or pack.is_symlink():
@@ -69,6 +71,11 @@ if not pack.is_file() or pack.is_symlink():
 cards = json.loads(pack.read_bytes())["questions"]
 if not cards:
     sys.exit("Пакет выпуска пуст.")
+required_clips = {f"{clip}.mp4" for q in cards if (clip := clip_id(q))}
+missing = sorted(name for name in required_clips
+                 if not (src / "clips" / name).is_file() or not (src / "clips" / name).stat().st_size)
+if missing:
+    sys.exit("Подготовьте MP4 в data/clips: " + ", ".join(missing))
 dest.mkdir(mode=0o700)
 shutil.copyfile(pack, dest / "pack.json")
 for folder, names, pattern in [

@@ -62,9 +62,12 @@ def import_book(source, destination, sheet_name):
                                                for r in range(row + 1, answer_row))))
             image = next((pictures[r, col] for r in range(row + 1, answer_row)
                           if (r, col) in pictures), None)
-            rows.append(dict(id=f"r{row}c{col}", round=round_no, theme=title,
-                             value=int(price), prompt=prompt, answer=cell_text(sheet, answer_row, col),
-                             image=image, note=note))
+            card = dict(id=f"r{row}c{col}", round=round_no, theme=title,
+                        value=int(price), prompt=prompt, answer=cell_text(sheet, answer_row, col),
+                        image=image, note=note)
+            if round_no == 2 and title == "Под какой звук снят тикток?":
+                card["clip"] = f'tt-{card["id"]}-01'
+            rows.append(card)
     book.close()
     if not rows:
         raise ValueError("На листе не найдены игровые ячейки")

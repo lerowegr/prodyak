@@ -78,9 +78,7 @@ class Action(BaseModel):
 async def action(a: Action, authorization: str = Header(default="")):
     actor = role(authorization)
     if actor != "host":
-        if type(actor) is not int or a.op != "buzz":
-            raise HTTPException(403, "Нужен пульт ведущей")
-        a.data = {"seat": actor}
+        raise HTTPException(403, "Нужен пульт ведущей")
     try:
         version = app.state.store.commit(a.rev, a.op, a.data)
     except game.RuleError as e:
