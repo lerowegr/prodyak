@@ -152,12 +152,11 @@
 .broadcast-head small { font-size: 1.4cqw }
 .broadcast-head .roundtag { font-size: 1.65cqw }
 .mixgame .matrix { height: 100%; grid-auto-rows: 1fr }
-.mixgame .themerow { animation: board-row .3s ease-out backwards; animation-delay: calc(var(--row) * 35ms) }
 .mixgame .themerow h3, .mixgame .tile { min-height: 0 }
 .mixgame .themerow h3 { font-size: 2.45cqw }
 .mixgame .tile { font-size: 3.4cqw }
 .mixgame .question, .mixgame .winner { min-height: 0; padding: 1cqw 0; gap: .8cqw }
-.mixgame .question { animation: card-turn .38s ease-out; transform-origin: 50% 20% }
+.mixgame .question { transform-origin: 50% 20% }
 .mixgame .question h2 { font-size: 3.6cqw }
 .mixgame .questionmeta b { font-size: 2.4cqw }
 .mixgame .signal, .mixgame .questionmeta span, .mixgame .answerbody small { font-size: 1.65cqw }
@@ -168,9 +167,7 @@
   from { transform: rotateZ(9deg) rotateY(71deg) rotateX(-15deg) }
   to { transform: rotateZ(-14deg) rotateY(-27deg) rotateX(10deg) }
 }
-@keyframes board-row { from { transform: translateX(1.3cqw); opacity: .35 } }
 @keyframes cue-line { from { transform: scaleX(.05) } }
-@keyframes card-turn { from { transform: perspective(95cqw) rotateX(-12deg) translateY(.8cqw); opacity: .55 } }
 @keyframes points-flip { from { transform: perspective(14cqw) rotateX(-62deg); color: var(--lime) } }
 .no-motion .cam.hot::before { animation: none }
 @media (prefers-reduced-motion: reduce) {

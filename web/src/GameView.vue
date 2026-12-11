@@ -5,6 +5,10 @@ defineEmits(['pick'])
 const round = computed(()=>props.viewRound || props.s.round)
 const cards = computed(()=>props.s.questions.filter(q=>q.round===round.value))
 const themes = computed(()=>[...new Set(cards.value.map(q=>q.theme))])
+const board = computed(()=>themes.value.map(theme=>{
+  const all=cards.value.filter(q=>q.theme===theme)
+  return {theme, cards:all.map((q,col)=>({q,col})).filter(({q})=>!props.s.played.includes(q.id))}
+}).filter(row=>row.cards.length))
 const done = computed(()=>cards.value.filter(q=>props.s.played.includes(q.id)).length)
 const active = computed(()=>props.s.questions.find(q=>q.id===props.s.active))
 const isUrl = v=>/^https?:\/\//i.test(v || '')
@@ -35,18 +39,19 @@ const subtitle = computed(()=>{
   <div v-if="s.phase==='board'" class="boardview">
     <div v-if="!broadcast" class="boardtitle"><h1>Игровое поле</h1><div class="count"><b>{{done}} / {{cards.length}}</b><span>сыграно</span></div></div>
     <div class="matrix">
-      <div v-for="(theme,row) in themes" :key="theme" class="themerow" :style="{'--row':row}">
-        <h3>{{theme}}</h3>
-        <component :is="host?'button':'div'" v-for="q in cards.filter(c=>c.theme===theme)" :key="q.id" class="tile"
-          :class="{used:s.played.includes(q.id), chosen:selected===q.id,draft:host&&!q.ready}"
-          :disabled="host && s.played.includes(q.id)" :aria-label="theme+' за '+q.value" @click="host && $emit('pick',q)">
-          {{s.played.includes(q.id)?'—':q.value}}
+      <div v-for="(rowData,row) in board" :key="rowData.theme" class="themerow" :style="{'--row':row}">
+        <h3>{{rowData.theme}}</h3>
+        <component :is="host?'button':'div'" v-for="entry in rowData.cards" :key="entry.q.id" class="tile"
+          :class="['tile-v'+(entry.col%3), {chosen:selected===entry.q.id,draft:host&&!entry.q.ready}]"
+          :style="{gridColumn:entry.col+2,'--row':row,'--col':entry.col}"
+          :aria-label="rowData.theme+' за '+entry.q.value" @click="host && $emit('pick',entry.q)">
+          {{entry.q.value}}
         </component>
       </div>
     </div>
   </div>
   <div v-else-if="s.phase==='finished'" class="winner"><span class="roundtag">Победитель</span><h1>{{s.names[s.winner]}}</h1><strong>{{s.scores[s.winner]}} очков</strong></div>
-  <article v-else-if="active" :key="active.id+'-'+(s.phase==='reveal')+'-'+s.replay" class="question">
+  <article v-else-if="active" :key="active.id+'-'+(s.phase==='reveal')+'-'+s.replay" class="question" :class="'phase-'+s.phase">
     <div class="questionmeta"><b>{{active.theme}}</b><span>{{active.value}} очков</span></div>
     <div v-if="s.phase==='reveal'" class="answerbody"><small>Правильный ответ</small>
       <template v-if="video && s.playing && clipId">
