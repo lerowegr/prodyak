@@ -25,6 +25,13 @@ async function copy(i){try {await navigator.clipboard.writeText(link(i));copied.
 async function share(i){if(!canShare)return copy(i);try{await navigator.share({title:'PRODяк · ваше место',text:'Личная ссылка игрока',url:link(i)});copied.value='Ссылка отправлена'}catch(e){if(e?.name!=='AbortError')copied.value='Не удалось поделиться'}}
 async function save(){await p.act('edit',{id:selected.value,prompt:prompt.value,answer:answer.value})}
 function eligible(i){return !p.s.attempted.includes(i) && (!active.value?.eligible || active.value.eligible.includes(i))}
+function fillFinal(theme) {
+  const preset = p.s.finals.find(card => card.theme === theme)
+  if (!preset) return
+
+  extra.value.prompt = preset.prompt || ''
+  extra.value.answer = preset.answer || ''
+}
 </script>
 <template>
 <nav class="toolbar"><a href="/">← Студия</a><b>Пульт Ксюши</b><a href="/screen" target="_blank">Экран зала ↗</a></nav>
@@ -68,7 +75,7 @@ function eligible(i){return !p.s.attempted.includes(i) && (!active.value?.eligib
           <button :disabled="leaders!==1 || busy" class="primary" @click="act('finish')">Объявить победителя</button>
           <details><summary>Суперигра / вопрос при ничьей</summary>
             <label v-if="leaders>1"><input type="checkbox" v-model="tie"> Только лидеры</label>
-            <label>Тема<input v-model="extra.theme" list="final-themes"><datalist id="final-themes"><option v-for="f in s.finals" :value="f.theme"/></datalist></label>
+            <label>Тема<input v-model="extra.theme" list="final-themes" @input="fillFinal($event.target.value)"><datalist id="final-themes"><option v-for="f in s.finals" :key="f.theme" :value="f.theme"/></datalist></label>
             <label>Вопрос<textarea v-model="extra.prompt"/></label><label>Ответ<textarea v-model="extra.answer"/></label>
             <label>Стоимость<input type="number" v-model.number="extra.value" min="1"></label>
             <button :disabled="busy || !extra.prompt || !extra.answer || (s.bonus && !tie)" @click="act('extra',{...extra,tie:leaders>1 && tie})">Открыть вопрос</button>

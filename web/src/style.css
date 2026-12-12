@@ -107,6 +107,9 @@ html:has(body.transparent),body.transparent{background:transparent!important}.si
 .clip{display:block;width:100%;height:100%;min-height:0;object-fit:contain;animation:clip-in .3s ease-out}
 .track-title{display:block;color:var(--paper);font-size:clamp(16px,2.4cqw,42px);line-height:1.2;overflow-wrap:anywhere}
 .answerbody{overflow-wrap:anywhere}
+.question .long-question{font-size:clamp(17px,2.4cqw,46px);line-height:1.28}
+.answer-image{display:block;max-width:100%;max-height:min(28svh,16cqw);object-fit:contain;margin:.65em auto 0}
+.mixgame .question .long-question{font-size:clamp(13px,2.15cqw,35px)}
 
 .poster-label{font-family:'Guano Apes',var(--display)}
 @media(hover:hover) and (pointer:fine){.tabs .on:not(:disabled):hover{color:var(--ink);background:var(--lime)}}

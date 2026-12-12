@@ -68,7 +68,8 @@ src, dest = Path("data"), Path(sys.argv[1])
 pack = src / "pack.json"
 if not pack.is_file() or pack.is_symlink():
     sys.exit("Нужен локальный data/pack.json с пакетом выпуска.")
-cards = json.loads(pack.read_bytes())["questions"]
+episode = json.loads(pack.read_bytes())
+cards = episode["questions"]
 if not cards:
     sys.exit("Пакет выпуска пуст.")
 required_clips = {f"{clip}.mp4" for q in cards if (clip := clip_id(q))}
@@ -78,8 +79,10 @@ if missing:
     sys.exit("Подготовьте MP4 в data/clips: " + ", ".join(missing))
 dest.mkdir(mode=0o700)
 shutil.copyfile(pack, dest / "pack.json")
+images = {q["image"] for q in cards if q.get("image")}
+images.update(f["answer_image"] for f in episode.get("finals", []) if f.get("answer_image"))
 for folder, names, pattern in [
-    ("media", {q["image"] for q in cards if q.get("image")}, r"[a-f0-9]{24}\.(jpeg|png|gif|webp)"),
+    ("media", images, r"[a-f0-9]{24}\.(jpeg|png|gif|webp)"),
     ("clips", {p.name for p in (src / "clips").glob("*.mp4")}, r"[A-Za-z0-9_-]{11}\.mp4"),
 ]:
     (dest / folder).mkdir()

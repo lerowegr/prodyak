@@ -68,11 +68,12 @@ const subtitle = computed(()=>{
     </div>
     <div v-else-if="s.phase==='reveal'" class="answerbody">
       <h2>{{revealedTrack || (clipId ? 'Видеоответ' : active.answer)}}</h2>
+      <img v-if="active.answer_image" class="answer-image" :src="'/media/'+active.answer_image" alt="Иллюстрация к ответу">
       <a v-if="host && isUrl(active.answer)" :href="active.answer" target="_blank" rel="noopener noreferrer">Открыть ролик ↗</a>
     </div>
     <div v-else class="promptbody" :class="{illustrated:active.image}">
       <img v-if="active.image" :src="'/media/'+active.image" alt="Иллюстрация к вопросу">
-      <h2 v-if="active.prompt">{{active.prompt}}</h2>
+      <h2 v-if="active.prompt" :class="{'long-question':active.prompt.length>320}">{{active.prompt}}</h2>
     </div>
     <div class="signal" aria-live="polite">
       {{subtitle}}<strong v-if="showingClip && revealedTrack" class="track-title">{{revealedTrack}}</strong>

@@ -154,8 +154,11 @@ def apply(s, op, d):
             tied = d.get("tie") is True
             require(not tied or len(leaders(s)) > 1, "Лидер уже определён")
             require(tied or not s["bonus"], "Суперигра уже сыграна")
+            theme = text_field(d, "theme", 100)
+            prompt = text_field(d, "prompt")
+            preset = next((f for f in s["finals"] if f["theme"] == theme and f["prompt"] == prompt), {})
             item = dict(id=f'extra-{len(s["questions"])}', round=s["round"]+1, extra=True,
-                        theme=text_field(d, "theme", 100), prompt=text_field(d, "prompt"),
+                        theme=theme, prompt=prompt, answer_image=preset.get("answer_image"),
                         answer=text_field(d, "answer"), value=price, image=None, note="",
                         eligible=leaders(s) if tied else None)
             require(item["theme"], "Укажите тему")

@@ -3,6 +3,7 @@ import argparse
 import hashlib
 import json
 import re
+from datetime import datetime
 from pathlib import Path
 
 from openpyxl import load_workbook
@@ -10,7 +11,25 @@ from openpyxl import load_workbook
 
 def cell_text(sheet, row, col):
     value = sheet.cell(row, col).value
+    if isinstance(value, datetime) and value == value.replace(hour=0, minute=0, second=0, microsecond=0):
+        return value.strftime("%d.%m.%Y")
     return str(value).strip() if value is not None else ""
+
+
+def final_cards(sheet, start, pictures):
+    topics = [(r, cell_text(sheet, r, 1)) for r in range(start, sheet.max_row + 1)
+              if cell_text(sheet, r, 1)]
+    ends = [r for r, _ in topics[1:]] + [sheet.max_row + 1]
+    cards = []
+    for (row, theme), end in zip(topics, ends):
+        entries = [(r, cell_text(sheet, r, 2)) for r in range(row, end)
+                   if cell_text(sheet, r, 2)]
+        prompt = entries[0][1] if entries else ""
+        answer = "\n".join(text for _, text in entries[1:])
+        answer_rows = {r for r, _ in entries[1:]}
+        illustration = next((name for (r, _), name in pictures.items() if r in answer_rows), None)
+        cards.append(dict(theme=theme, prompt=prompt, answer=answer, answer_image=illustration))
+    return cards
 
 
 def import_book(source, destination, sheet_name):
@@ -31,10 +50,7 @@ def import_book(source, destination, sheet_name):
     for row in range(1, sheet.max_row + 1):
         title = cell_text(sheet, row, 1)
         if title.upper() == "СУПЕРИГРА":
-            for n in range(row + 2, sheet.max_row + 1):
-                theme, prompt = (cell_text(sheet, n, c) for c in (1, 2))
-                if theme or prompt:
-                    finals.append({"theme": theme, "prompt": prompt})
+            finals = final_cards(sheet, row + 2, pictures)
             break
         match = re.fullmatch(r"(\d+)\s+РАУНД", title.upper())
         if match:

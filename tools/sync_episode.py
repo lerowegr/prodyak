@@ -37,15 +37,15 @@ def sync_episode(source, dest):
     latest = {q["id"]: q for q in incoming["questions"]}
     if list(old) != list(latest) or len(latest) != len(incoming["questions"]):
         raise ValueError("Изменился состав или порядок ячеек. Нужен отдельный прогон.")
-    for q in latest.values():
-        image = q.get("image")
-        if image:
-            if not re.fullmatch(r"[a-f0-9]{24}\.(jpeg|png|gif|webp)", image):
-                raise ValueError("Некорректное имя изображения")
-            original = source / "media" / image
-            if hashlib.sha256(original.read_bytes()).hexdigest()[:24] != image.split(".")[0]:
-                raise ValueError(f"Файл изображения повреждён: {image}")
-            publish_file(original, dest / "media" / image)
+    images = {q["image"] for q in latest.values() if q.get("image")}
+    images.update(f["answer_image"] for f in incoming.get("finals", []) if f.get("answer_image"))
+    for image in images:
+        if not re.fullmatch(r"[a-f0-9]{24}\.(jpeg|png|gif|webp)", image):
+            raise ValueError("Некорректное имя изображения")
+        original = source / "media" / image
+        if hashlib.sha256(original.read_bytes()).hexdigest()[:24] != image.split(".")[0]:
+            raise ValueError(f"Файл изображения повреждён: {image}")
+        publish_file(original, dest / "media" / image)
     for clip in (source / "clips").glob("*.mp4"):
         if not re.fullmatch(r"[A-Za-z0-9_-]{11}\.mp4", clip.name) or not clip.stat().st_size:
             raise ValueError(f"Некорректный файл видео: {clip.name}")

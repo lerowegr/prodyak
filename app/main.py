@@ -58,6 +58,7 @@ def state(response: Response, authorization: str = Header(default="")):
             card.update(prompt=q["prompt"], image=q.get("image"), eligible=q.get("eligible"))
             if s["phase"] == "reveal":
                 card["answer"] = q["answer"]
+                card["answer_image"] = q.get("answer_image")
         if private or q["id"] == s["active"]:
             clip = game.clip_id(q)
             card.update(clip=clip, play_question_clip=clip.startswith("tt-"),
