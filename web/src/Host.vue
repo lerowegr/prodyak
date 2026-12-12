@@ -1,6 +1,7 @@
 <script setup>
 import {ref,computed,watch,nextTick} from 'vue'
 import GameView from './GameView.vue'
+import {trackName} from './track.js'
 const p=defineProps({s:Object,act:Function,busy:Boolean})
 const selected=ref(null), viewRound=ref(p.s.round), prompt=ref(''), answer=ref('')
 const tab=ref('game'), deltas=ref([0,0,0]), names=ref([...p.s.names]), copied=ref('')
@@ -51,7 +52,9 @@ function eligible(i){return !p.s.attempted.includes(i) && (!active.value?.eligib
         <img v-if="choice.image" class="preview" :src="'/media/'+choice.image" alt="Изображение карточки">
         <p v-if="choice.note" class="muted">{{choice.note}}</p>
         <label>Вопрос<textarea v-model="prompt" rows="3" maxlength="2400"/></label>
-        <label>Ответ для ведущей<textarea v-model="answer" rows="3" maxlength="2400"/></label>
+        <label>{{choice.play_question_clip ? 'Название трека' : 'Ответ для ведущей'}}
+          <textarea v-model="answer" rows="3" maxlength="2400" :placeholder="choice.play_question_clip ? 'Исполнитель — название трека' : null"/>
+        </label>
         <button v-if="dirty" class="primary inlinecardaction" :disabled="busy" @click="save">Сохранить карточку</button>
         <button v-else class="primary inlinecardaction" :disabled="busy || !choice.ready || choice.round!==s.round" @click="act('select',{id:choice.id})">Вывести вопрос в зал</button>
       </template>
@@ -75,8 +78,17 @@ function eligible(i){return !p.s.attempted.includes(i) && (!active.value?.eligib
     </template>
     <template v-else-if="active">
       <h2>Ведение вопроса</h2><p class="eyebrow">{{active.theme}} · {{active.value}}</p>
-      <div class="privateanswer"><small>Ответ для ведущей</small>
-        <a v-if="/^https?:\/\//i.test(active.answer)" :href="active.answer" target="_blank" rel="noopener noreferrer">Открыть видеоответ ↗</a><p v-else>{{active.answer}}</p></div>
+      <div class="privateanswer">
+        <template v-if="active.play_question_clip">
+          <small>Трек · только для ведущей</small>
+          <p>{{trackName(active) || 'Название трека не указано'}}</p>
+        </template>
+        <template v-else>
+          <small>Ответ для ведущей</small>
+          <a v-if="/^https?:\/\//i.test(active.answer)" :href="active.answer" target="_blank" rel="noopener noreferrer">Открыть видеоответ ↗</a>
+          <p v-else>{{active.answer}}</p>
+        </template>
+      </div>
       <div v-if="['reading','open','speaking'].includes(s.phase)">
         <small>Кто первым нажал физическую кнопку?</small><div class="assign"><button v-for="(n,i) in s.names" :disabled="!eligible(i) || busy || s.speaker===i" @click="act('assign',{seat:i})">{{n}}</button></div>
       </div>
