@@ -16,6 +16,15 @@ const complete=computed(()=>p.s.questions.filter(q=>q.round===p.s.round).every(q
 const leaders=computed(()=>p.s.scores.filter(v=>v===Math.max(...p.s.scores)).length)
 function pick(q){selected.value=q.id;prompt.value=q.prompt;answer.value=q.answer;if(narrow())nextTick(()=>panelEl.value?.scrollIntoView({behavior:'smooth',block:'start'}))}
 function clear(){selected.value=null}
+async function resetGame() {
+  if (!window.confirm('Начать игру заново? Счёт обнулится, все вопросы снова откроются.')) return
+  if (!window.confirm('Точно сбросить текущую игру?')) return
+  if (await p.act('reset')) {
+    clear()
+    viewRound.value = p.s.round
+    tab.value = 'game'
+  }
+}
 watch(()=>p.s.round, r=>{viewRound.value=r;clear()})
 watch(()=>p.s.phase, (v,old)=>{if(v!=='board'){tab.value='game';clear()}else if(old && old!=='board' && narrow())nextTick(()=>boardEl.value?.scrollIntoView({behavior:'smooth',block:'start'}))})
 watch(()=>p.s.names.join('|'),()=>names.value=[...p.s.names])
@@ -112,7 +121,7 @@ function fillFinal(theme) {
       <button v-if="dirty" class="primary" :disabled="busy" @click="save">Сохранить карточку</button>
       <button v-else class="primary" :disabled="busy || !choice.ready || choice.round!==s.round" @click="act('select',{id:choice.id})">Вывести вопрос в зал</button>
     </div>
-    <footer><button :disabled="!s.undo || busy" @click="act('undo')">↶ Отменить действие</button><button :aria-pressed="s.motion" :disabled="busy" @click="act('motion')">Анимации · {{s.motion?'вкл':'выкл'}}</button></footer>
+    <footer><button :disabled="!s.undo || busy" @click="act('undo')">↶ Отменить действие</button><button :aria-pressed="s.motion" :disabled="busy" @click="act('motion')">Анимации · {{s.motion?'вкл':'выкл'}}</button><button class="reset-game" :disabled="busy" @click="resetGame">Сбросить игру</button></footer>
   </aside>
 </div>
 </template>

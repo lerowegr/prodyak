@@ -83,7 +83,13 @@ def activate(s, q):
 def apply(s, op, d):
     phase, q = s["phase"], current(s)
     board = phase == "board"
-    if op in ("edit", "select"):
+    if op == "reset":
+        questions = [card for card in s["questions"] if not card.get("extra")]
+        fresh = initial({"questions": questions, "finals": s["finals"]})
+        fresh.update(names=s["names"], motion=s["motion"])
+        s.clear()
+        s.update(fresh)
+    elif op in ("edit", "select"):
         item = next((v for v in s["questions"] if v["id"] == d.get("id")), None)
         require(board and item and item["id"] not in s["played"], "Карточка недоступна")
         if op == "edit":
