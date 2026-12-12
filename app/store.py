@@ -20,12 +20,26 @@ class Store:
                 CREATE TABLE IF NOT EXISTS history (id INTEGER PRIMARY KEY, body TEXT);
                 CREATE TABLE IF NOT EXISTS command_receipts (key TEXT PRIMARY KEY, rev INTEGER);
             """)
-            if not db.execute("SELECT 1 FROM episode").fetchone():
+            db.execute("BEGIN IMMEDIATE")
+            record = db.execute("SELECT body FROM episode WHERE id=1").fetchone()
+            if not record:
                 source = self.path / "pack.json"
                 if not source.exists():
                     source = Path(__file__).with_name("demo.json")
                 state = game.initial(json.loads(source.read_text()))
                 db.execute("INSERT INTO episode VALUES(1,0,?)", (json.dumps(state),))
+            if db.execute("PRAGMA user_version").fetchone()[0] == 0:
+                if record:
+                    self.add_intro_to_unplayed_game(db, json.loads(record[0]))
+                db.execute("PRAGMA user_version = 1")
+
+    @staticmethod
+    def add_intro_to_unplayed_game(db, state):
+        first_round = min(card["round"] for card in state["questions"])
+        if (state["phase"] == "board" and state["round"] == first_round
+                and state["active"] is None and not state["played"] and not any(state["scores"])):
+            state["phase"] = "game_intro"
+            db.execute("UPDATE episode SET body=?, rev=rev+1 WHERE id=1", (json.dumps(state, ensure_ascii=False),))
 
     def local_key(self):
         target = self.path / "host.key"

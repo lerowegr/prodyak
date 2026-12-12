@@ -1,7 +1,9 @@
 import concurrent.futures
 import json
+import sqlite3
 import tempfile
 import unittest
+from contextlib import closing
 from pathlib import Path
 
 from app.game import RuleError, apply, initial
@@ -13,9 +15,32 @@ class GameTest(unittest.TestCase):
         folder = tempfile.TemporaryDirectory()
         self.addCleanup(folder.cleanup)
         self.store = Store(folder.name)
+        self.act("game_start")
 
     def act(self, op, **data):
         return self.store.commit(self.store.read()[0], op, data)
+
+    def test_reset_waits_for_host_to_open_the_first_round(self):
+        self.act("rename", seat=0, name="Анатолий")
+        self.act("reset")
+        state = self.store.read()[1]
+        self.assertEqual((state["phase"], state["round"]), ("game_intro", 1))
+        self.assertEqual(state["names"][0], "Анатолий")
+        with self.assertRaisesRegex(RuleError, "Сначала начните игру"):
+            self.act("select", id="demo-1")
+        self.act("game_start")
+        with self.assertRaises(RuleError):
+            self.act("game_start")
+        self.act("select", id="demo-1")
+
+    def test_upgrade_shows_intro_on_an_unplayed_board_once(self):
+        with closing(sqlite3.connect(self.store.db)) as db, db:
+            db.execute("PRAGMA user_version=0")
+        self.store = Store(self.store.path)
+        self.assertEqual(self.store.read()[1]["phase"], "game_intro")
+        self.act("game_start")
+        self.store = Store(self.store.path)
+        self.assertEqual(self.store.read()[1]["phase"], "board")
 
     def test_retry_after_lost_response_does_not_repeat_command(self):
         self.act("select", id="demo-1")
@@ -39,8 +64,6 @@ class GameTest(unittest.TestCase):
         with self.assertRaises(RuleError):
             self.act("modifier_apply", seat=0)
         self.assertEqual(self.store.read()[1]["scores"], [100, 0, 0])
-        with self.assertRaises(RuleError):
-            self.act("modifier_continue")
         self.act("modifier_score")
         with self.assertRaises(RuleError):
             self.act("modifier_score")
@@ -50,6 +73,7 @@ class GameTest(unittest.TestCase):
 
         self.act("reset")
         self.act("edit", id=card["id"], prompt="ДАЙ ДРУГУ", answer="Ответ")
+        self.act("game_start")
         self.act("select", id=card["id"])
         with self.assertRaises(RuleError):
             self.act("modifier_apply", source=0, seat=0)
@@ -66,10 +90,22 @@ class GameTest(unittest.TestCase):
         self.act("adjust", seat=0, delta=200)
         self.act("adjust", seat=1, delta=100)
         self.act("edit", id=card["id"], prompt="МОДИФИКАТОР", answer="Поменяйся баллами с другим участником")
+        self.act("game_start")
         self.act("select", id=card["id"])
         self.act("modifier_apply", source=0, seat=1)
         self.act("modifier_continue")
         self.assertEqual(self.store.read()[1]["scores"], [100, 200, 0])
+
+    def test_legacy_continue_button_scores_penalty_before_returning_to_board(self):
+        self.act("edit", id="demo-1", prompt="МОДИФИКАТОР", answer='"-67 баллов"')
+        self.act("select", id="demo-1")
+        self.act("modifier_apply", seat=0)
+        self.act("modifier_continue")
+        state = self.store.read()[1]
+        self.assertEqual((state["phase"], state["scores"]), ("modifier", [-67, 0, 0]))
+        self.act("modifier_continue")
+        state = self.store.read()[1]
+        self.assertEqual((state["phase"], state["scores"]), ("board", [-67, 0, 0]))
 
     def test_simultaneous_host_assignments_and_undo_after_restart(self):
         self.act("select", id="demo-1")
@@ -104,6 +140,7 @@ class GameTest(unittest.TestCase):
             "answer": "Поменяйся баллами с другим участником",
         }]})
         state.update(scores=[-67, 400, 0], chooser=0)
+        apply(state, "game_start", {})
         apply(state, "select", {"id": "swap"})
         self.assertEqual(state["modifier"]["source"], 0)
         apply(state, "modifier_apply", {"source": 1, "seat": 0})
@@ -115,7 +152,7 @@ class GameTest(unittest.TestCase):
             pack["questions"][0]["answer"] = "https://youtu.be/abcdefghijk"
             (Path(folder) / "pack.json").write_text(json.dumps(pack))
             store = Store(folder)
-            rev = store.read()[0]
+            rev = store.commit(0, "game_start", {})
             store.commit(rev, "select", {"id": pack["questions"][0]["id"]})
             store.commit(rev + 1, "reveal", {})
             state = store.read()[1]
@@ -130,7 +167,7 @@ class GameTest(unittest.TestCase):
             pack["questions"][0].update(clip="tt-r20c2-01", answer="со звуком")
             (Path(folder) / "pack.json").write_text(json.dumps(pack))
             store = Store(folder)
-            rev = store.read()[0]
+            rev = store.commit(0, "game_start", {})
             store.commit(rev, "select", {"id": pack["questions"][0]["id"]})
             store.commit(rev + 1, "reveal", {})
             state = store.read()[1]

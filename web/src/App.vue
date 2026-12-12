@@ -48,9 +48,9 @@ onMounted(()=>{if(studio)document.body.classList.add('transparent')})
 <template v-else-if="s">
   <Host v-if="host" :s="s" :act="act" :busy="busy"/>
   <Studio v-else-if="studio" :s="s" :layout="path.split('/')[2]"/>
-  <main v-else class="stage" :class="{participant:player}"><GameView :s="s" video/>
-    <button v-if="!player" class="fullscreen-button" @click="fullscreen" title="Полноэкранный режим" aria-label="Полноэкранный режим">⛶</button>
-    <section v-if="player" class="player-status"><div><small>Ваше место</small><b>{{s.names[seat]}}</b></div>
+  <main v-else class="stage" :class="{participant:player, 'game-opening':s.phase==='game_intro'}"><GameView :s="s" video/>
+    <button v-if="!player || s.phase==='game_intro'" class="fullscreen-button" @click="fullscreen" title="Полноэкранный режим" aria-label="Полноэкранный режим">⛶</button>
+    <section v-if="player && s.phase!=='game_intro'" class="player-status"><div><small>Ваше место</small><b>{{s.names[seat]}}</b></div>
       <span v-if="s.supergame?.stage==='bets' && s.supergame.bet_locked" aria-live="polite">
         Ставка зафиксирована: {{s.supergame.own_bet}}
       </span>
@@ -60,6 +60,7 @@ onMounted(()=>{if(studio)document.body.classList.add('transparent')})
         <small v-if="s.supergame.own_bet!==null" aria-live="polite">Принято: {{s.supergame.own_bet}}</small>
       </form>
       <span v-else-if="s.phase!=='supergame'">{{s.phase==='speaking' && s.speaker===seat?'Вы отвечаете':'Физическая кнопка на площадке'}}</span>
+      <button class="fullscreen-button" @click="fullscreen" title="Полноэкранный режим" aria-label="Полноэкранный режим">⛶</button>
     </section>
   </main>
   <div v-if="!online" class="toast">Восстанавливаем связь…</div>

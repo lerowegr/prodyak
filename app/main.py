@@ -69,8 +69,11 @@ def state(response: Response, authorization: str = Header(default="")):
         cards.append(card)
     result = {k: v for k,v in s.items() if k not in ("questions", "finals", "supergame")}
     modifier = s.get("modifier")
-    if not private and modifier and modifier["kind"] == "penalty" and not modifier["targets"]:
-        result["modifier"] = {"title": "Модификатор", "targets": []}
+    if modifier:
+        if private:
+            result["modifier"] = {**modifier, "needs_score": game.penalty_pending(modifier)}
+        elif modifier["kind"] == "penalty" and not modifier["targets"]:
+            result["modifier"] = {"title": "Модификатор", "targets": []}
     result["supergame"] = game.public_supergame(s, role_id)
     result.update(rev=rev, questions=cards, role=role_id,
                   clip_preloads=sorted({clip for q in s["questions"] if (clip := game.clip_id(q))}))

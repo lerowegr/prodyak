@@ -20,6 +20,7 @@ const modifierTitle = computed(() => {
   return modifier?.kind === 'penalty' && !modifier.targets.length ? 'Модификатор' : modifier?.title
 })
 const finalIntro = computed(() => props.s.supergame?.stage === 'intro')
+const gameIntro = computed(() => props.s.phase === 'game_intro')
 const roundLabel = computed(() => {
   if (props.s.phase === 'supergame') return 'Суперигра'
   if (props.s.phase === 'finished') return 'Итоги'
@@ -56,7 +57,11 @@ const subtitle = computed(()=>{
 </script>
 <template>
 <section class="gameview" :class="{'no-motion':!s.motion,'final-intro':finalIntro}">
-  <div v-if="finalIntro" class="round-intro"><h1>Суперигра</h1></div>
+  <div v-if="gameIntro && !host" class="round-intro game-intro">
+    <img src="/brand/logo.webp" alt="PRODяк">
+    <h1>Своя игра</h1>
+  </div>
+  <div v-else-if="finalIntro" class="round-intro"><h1>Суперигра</h1></div>
   <template v-else>
   <div v-if="broadcast" class="broadcast-head">
     <h1>{{s.phase==='board'?'Игровое поле':s.phase==='finished'?'Итоги игры':s.phase==='round_intro'?'Следующий раунд':s.phase==='supergame'?'Финал':s.phase==='reveal'?'Ответ':'Вопрос'}}</h1>
@@ -64,7 +69,7 @@ const subtitle = computed(()=>{
       <span class="roundtag">{{roundLabel}}</span></div>
   </div>
   <div v-else class="game-head"><div class="identity"><img src="/brand/logo.webp" alt="PRODяк"><b>Своя игра</b></div><span class="roundtag">{{roundLabel}}</span></div>
-  <div v-if="s.phase==='board'" class="boardview">
+  <div v-if="s.phase==='board' || gameIntro" class="boardview">
     <div v-if="!broadcast" class="boardtitle"><h1>Игровое поле</h1><div class="count"><b>{{done}} / {{cards.length}}</b><span>сыграно</span></div></div>
     <div class="matrix">
       <div v-for="(rowData,row) in board" :key="rowData.theme" class="themerow" :style="{'--row':row}">

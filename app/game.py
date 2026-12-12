@@ -53,7 +53,7 @@ def initial(pack):
     return dict(questions=pack["questions"], finals=pack.get("finals", []),
                 names=["Председатель комитета 1", "Председатель комитета 2", "Председатель факультета"],
                 scores=[0, 0, 0], round=min(q["round"] for q in pack["questions"]),
-                phase="board", active=None, played=[], attempted=[], speaker=None,
+                phase="game_intro", active=None, played=[], attempted=[], speaker=None,
                 began=None, buzzed=None, chooser=None, motion=True, winner=None, bonus=False, replay=0, playing=False)
 
 
@@ -96,6 +96,11 @@ def modifier_for(q):
     return None
 
 
+def penalty_pending(modifier):
+    return (modifier["kind"] == "penalty" and bool(modifier["targets"])
+            and not modifier.get("scored", True))
+
+
 def apply_modifier(s, op, d):
     require(s["phase"] == "modifier", "Модификатор уже закрыт")
     modifier = s["modifier"]
@@ -114,14 +119,13 @@ def apply_modifier(s, op, d):
                 s["scores"][source], s["scores"][target] = s["scores"][target], s["scores"][source]
                 targets.append(source)
         modifier["targets"] = targets
-    elif op == "modifier_score":
+    elif op == "modifier_score" or (op == "modifier_continue" and penalty_pending(modifier)):
         require(kind == "penalty" and modifier["targets"], "Сначала выберите участника для списания")
-        require(not modifier.get("scored", True), "Штраф уже списан")
+        require(penalty_pending(modifier), "Штраф уже списан")
         s["scores"][modifier["targets"][0]] -= modifier["points"]
         modifier["scored"] = True
     elif op == "modifier_continue":
         require(modifier["targets"], "Сначала примените модификатор")
-        require(kind != "penalty" or modifier.get("scored", True), "Сначала спишите баллы")
         if kind == "pass":
             s.update(phase="speaking", speaker=modifier["targets"][0], buzzed=time.time())
         else:
@@ -204,12 +208,16 @@ def public_supergame(s, role):
 def apply(s, op, d):
     phase, q = s["phase"], current(s)
     board = phase == "board"
+    setup = board or phase == "game_intro"
     if op == "reset":
         questions = [card for card in s["questions"] if not card.get("extra")]
         fresh = initial({"questions": questions, "finals": s["finals"]})
         fresh.update(names=s["names"], motion=s["motion"])
         s.clear()
         s.update(fresh)
+    elif op == "game_start":
+        require(phase == "game_intro", "Игра уже началась")
+        s["phase"] = "board"
     elif op == "round_open":
         require(phase == "round_intro", "Раунд уже открыт")
         s["phase"] = "board"
@@ -220,10 +228,11 @@ def apply(s, op, d):
         supergame(s, op, d)
     elif op in ("edit", "select"):
         item = next((v for v in s["questions"] if v["id"] == d.get("id")), None)
-        require(board and item and item["id"] not in s["played"], "Карточка недоступна")
+        require(setup and item and item["id"] not in s["played"], "Карточка недоступна")
         if op == "edit":
             item.update(prompt=text_field(d, "prompt"), answer=text_field(d, "answer"))
         else:
+            require(board, "Сначала начните игру")
             require(item["round"] == s["round"], "Другой раунд")
             activate(s, item)
             modifier = modifier_for(item)
@@ -232,12 +241,12 @@ def apply(s, op, d):
                 s.update(phase="modifier", modifier={**modifier, "source": s["chooser"], "targets": []})
     elif op == "rename":
         name = text_field(d, "name", 64)
-        require(board and name, "Введите имя на этапе выбора")
+        require(setup and name, "Введите имя на этапе выбора")
         s["names"][seat(d.get("seat"))] = name
     elif op == "adjust":
         i = seat(d.get("seat"))
         delta = d.get("delta")
-        require(board and type(delta) is int and 0 < abs(delta) <= 100000, "Укажите поправку к счёту")
+        require(setup and type(delta) is int and 0 < abs(delta) <= 100000, "Укажите поправку к счёту")
         s["scores"][i] += delta
     elif op == "replay":
         require(q, "Откройте карточку")

@@ -20,6 +20,7 @@ class EpisodeUpdateTest(unittest.TestCase):
             (current / "pack.json").write_text(json.dumps(pack))
             store = Store(current)
             for rev, (op, data) in enumerate([
+                ("game_start", {}),
                 ("select", {"id": q["id"]}), ("assign", {"seat": 1}),
                 ("correct", {}), ("reveal", {}), ("play", {}),
             ]):
@@ -70,7 +71,8 @@ class EpisodeUpdateTest(unittest.TestCase):
             pack["questions"].append(dict(pack["questions"][0], id="next"))
             (current / "pack.json").write_text(json.dumps(pack))
             store = Store(current)
-            store.commit(0, "select", {"id": pack["questions"][0]["id"]})
+            rev = store.commit(0, "game_start", {})
+            store.commit(rev, "select", {"id": pack["questions"][0]["id"]})
             pack["questions"][1]["theme"] = "New theme"
             (incoming / "pack.json").write_text(json.dumps(pack))
             version = sync_episode(incoming, current)

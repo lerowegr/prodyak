@@ -22,7 +22,7 @@ const source = ref(modifier.value.source)
         @click="act('modifier_apply',{seat:i,source})">{{name}}</button>
     </div>
   </template>
-  <button v-else-if="modifier.kind==='penalty' && modifier.scored===false" class="primary" :disabled="busy" @click="act('modifier_score')">
+  <button v-else-if="modifier.needs_score" class="primary" :disabled="busy" @click="act('modifier_score')">
     Списать {{modifier.points}} баллов
   </button>
   <button v-else class="primary" :disabled="busy" @click="act('modifier_continue')">

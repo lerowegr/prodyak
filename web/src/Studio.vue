@@ -5,7 +5,10 @@ defineProps({s:Object,layout:String})
 const preview = new URLSearchParams(location.search).get('preview') === '1'
 </script>
 <template>
-  <div v-if="layout==='mix'" class="mix-viewport">
+  <main v-if="layout==='mix' && s.phase==='game_intro'" class="stage game-opening">
+    <GameView :s="s" video/>
+  </main>
+  <div v-else-if="layout==='mix'" class="mix-viewport">
     <main class="mix" :class="{'no-motion':!s.motion, 'mix-preview':preview}">
       <div class="mix-backdrop" aria-hidden="true"></div>
       <img class="mix-logo" src="/brand/logo.webp" alt="PRODяк">

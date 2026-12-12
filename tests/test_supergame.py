@@ -27,6 +27,7 @@ class SupergameTest(unittest.TestCase):
                 act("reveal")
                 act("close")
 
+            act("game_start")
             with self.assertRaises(RuleError):
                 act("advance")
             play("demo-1")
