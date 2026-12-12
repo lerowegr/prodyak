@@ -4,7 +4,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from app.game import RuleError
+from app.game import RuleError, apply, initial
 from app.store import Store
 
 
@@ -97,6 +97,17 @@ class GameTest(unittest.TestCase):
         self.act("close")
         self.act("finish")
         self.assertEqual(self.store.read()[1]["winner"], 2)
+
+    def test_swap_uses_the_players_chosen_for_this_card(self):
+        state = initial({"questions": [{
+            "id": "swap", "round": 2, "prompt": "МОДИФИКАТОР",
+            "answer": "Поменяйся баллами с другим участником",
+        }]})
+        state.update(scores=[-67, 400, 0], chooser=0)
+        apply(state, "select", {"id": "swap"})
+        self.assertEqual(state["modifier"]["source"], 0)
+        apply(state, "modifier_apply", {"source": 1, "seat": 0})
+        self.assertEqual(state["scores"], [400, -67, 0])
 
     def test_reveal_starts_video_answer_with_sound(self):
         with tempfile.TemporaryDirectory() as folder:

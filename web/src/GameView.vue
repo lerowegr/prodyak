@@ -89,7 +89,8 @@ const subtitle = computed(()=>{
       <img v-if="active.answer_image || (!clipId && active.image)" class="answer-image"
         :src="'/media/'+(active.answer_image || active.image)" alt="Иллюстрация к ответу">
       <h2>{{revealedTrack || (clipId ? 'Видеоответ' : active.answer)}}</h2>
-      <a v-if="host && isUrl(active.answer)" :href="active.answer" target="_blank" rel="noopener noreferrer">Открыть ролик ↗</a>
+      <a v-if="host && clipId" :href="'/clips/'+clipId+'.mp4'" target="_blank" rel="noopener noreferrer">Открыть MP4 ↗</a>
+      <a v-else-if="host && isUrl(active.answer)" :href="active.answer" target="_blank" rel="noopener noreferrer">Открыть ролик ↗</a>
     </div>
     <div v-else class="promptbody" :class="{illustrated:active.image}">
       <img v-if="active.image" :src="'/media/'+active.image" alt="Иллюстрация к вопросу">

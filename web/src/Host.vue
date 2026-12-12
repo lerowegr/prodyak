@@ -110,7 +110,8 @@ function fillFinal(theme) {
         </template>
         <template v-else>
           <small>Ответ для ведущей</small>
-          <a v-if="/^https?:\/\//i.test(active.answer)" :href="active.answer" target="_blank" rel="noopener noreferrer">Открыть видеоответ ↗</a>
+        <a v-if="active.clip" :href="'/clips/'+active.clip+'.mp4'" target="_blank" rel="noopener noreferrer">Открыть MP4 ↗</a>
+        <a v-else-if="/^https?:\/\//i.test(active.answer)" :href="active.answer" target="_blank" rel="noopener noreferrer">Открыть видеоответ ↗</a>
           <p v-else>{{active.answer}}</p>
         </template>
       </div>

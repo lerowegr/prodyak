@@ -79,7 +79,7 @@ def sync_episode(source, dest):
                 new_card = next(q for q in updated["questions"] if q["id"] == active)
                 # Once the answer is revealed, the prompt and its illustration
                 # have left the screen. They can be refreshed during playback.
-                protected = ("answer", "theme", "value", "round")
+                protected = ("answer", "clip", "theme", "value", "round")
                 if current["phase"] != "reveal":
                     protected += ("prompt", "image")
                 if any(old_card.get(k) != new_card.get(k) for k in protected):

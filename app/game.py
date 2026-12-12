@@ -107,7 +107,7 @@ def apply_modifier(s, op, d):
         if kind == "penalty":
             modifier["scored"] = False
         else:
-            source = modifier["source"] if modifier["source"] is not None else seat(d.get("source"))
+            source = seat(d.get("source", modifier["source"]))
             require(source != target, "Выберите другого участника")
             modifier["source"] = source
             if kind == "swap":
