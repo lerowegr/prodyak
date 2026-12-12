@@ -1,44 +1,105 @@
 <script setup>
-import {onMounted,ref} from 'vue'
+import {computed, onBeforeUnmount, ref, watch} from 'vue'
+import {cachedClip, preconnectBackup} from './clip-cache.js'
 
-const props = defineProps({src:String, autoplay:Boolean, sound:Boolean})
+const props = defineProps({src:String, backup:String, youtube:String, poster:String, autoplay:Boolean, sound:Boolean})
+const source = ref('local')
 const video = ref(null)
 const blocked = ref(false)
-const failed = ref(false)
+const local = ref(cachedClip(props.src) || props.src)
+const mediaUrl = computed(() => source.value === 'backup' ? props.backup : local.value)
+const embedUrl = computed(() => `https://www.youtube.com/embed/${props.youtube}?autoplay=1&playsinline=1&mute=${props.sound ? 0 : 1}`)
+let deadline
+let resumeAt = 0
 
-async function start() {
-  const player = video.value
+function stopTimeout() {
+  clearTimeout(deadline)
+  deadline = undefined
+}
+
+function switchSource(next) {
+  stopTimeout()
+  blocked.value = false
+  source.value = next
+}
+
+function failover(player) {
+  if (video.value !== player) return
+  if (source.value !== 'local') return switchSource('failed')
+  if (props.youtube && props.autoplay) return switchSource('youtube')
+  resumeAt = player.currentTime
+  switchSource(props.backup ? 'backup' : 'failed')
+}
+
+function watchBuffer(player) {
+  if (deadline === undefined) deadline = setTimeout(() => failover(player), 2200)
+}
+
+async function start(player) {
   player.muted = !props.sound
+  watchBuffer(player)
   try {
     await player.play()
-    blocked.value = false
-  } catch {
-    if (video.value !== player || player.error) return
+    if (video.value === player) blocked.value = false
+  } catch (error) {
+    if (video.value !== player || error.name === 'AbortError') return
+    if (error.name !== 'NotAllowedError') return failover(player)
+    stopTimeout()
     blocked.value = true
     if (props.sound) {
       player.muted = true
-      await player.play().catch(() => {})
+      watchBuffer(player)
+      try {
+        await player.play()
+      } catch (mutedError) {
+        if (video.value === player && mutedError.name === 'NotAllowedError') stopTimeout()
+      }
     }
   }
 }
 
 function startFromBeginning() {
   video.value.currentTime = 0
-  start()
+  start(video.value)
 }
 
-onMounted(() => {
-  if (props.autoplay) start()
-})
+function retryLocal() {
+  local.value = props.src
+  resumeAt = 0
+  switchSource('local')
+}
+
+watch(video, player => {
+  if (!player) return
+  if (source.value === 'local' && local.value === props.src) preconnectBackup(props.youtube, props.backup)
+  if (source.value === 'backup' && resumeAt) player.currentTime = resumeAt
+  if (props.autoplay) start(player)
+  else watchBuffer(player)
+}, {flush: 'post'})
+
+onBeforeUnmount(stopTimeout)
 </script>
 
 <template>
-  <div v-if="!failed" class="clip-player">
-    <video ref="video" class="clip" :src="src" preload="auto" :muted="!sound"
-      :controls="sound" playsinline @error="failed=true"/>
-    <button v-if="blocked" type="button" class="primary clip-start" @click="startFromBeginning">
-      {{sound ? 'Включить звук и начать сначала' : 'Запустить видео'}}
-    </button>
+  <div class="clip-player">
+    <template v-if="source==='youtube'">
+      <iframe class="clip" :src="embedUrl" title="Резервное видео на YouTube" allow="autoplay; fullscreen"
+        referrerpolicy="strict-origin-when-cross-origin" allowfullscreen/>
+      <button v-if="backup" type="button" class="clip-backup" @click="switchSource('backup')">Резервный MP4</button>
+    </template>
+    <div v-else-if="source==='failed'" class="clip-failed">
+      <p role="status">Видео не загрузилось</p>
+      <button type="button" @click="retryLocal">Повторить загрузку</button>
+      <a v-if="youtube && sound" :href="'https://www.youtube.com/watch?v='+youtube" target="_blank" rel="noopener noreferrer">Открыть на YouTube ↗</a>
+    </div>
+    <template v-else>
+      <video :key="source" ref="video" class="clip" :src="mediaUrl" :poster="poster" preload="auto" :muted="!sound"
+        :controls="sound" playsinline @error="failover($event.currentTarget)" @playing="stopTimeout"
+        @loadeddata="!autoplay && stopTimeout()" @waiting="!$event.currentTarget.paused && watchBuffer($event.currentTarget)"
+        @pause="stopTimeout" @ended="stopTimeout"/>
+      <button v-if="blocked" type="button" class="primary clip-start" @click="startFromBeginning">
+        {{sound ? 'Включить звук и начать сначала' : 'Запустить видео'}}
+      </button>
+    </template>
   </div>
-  <p v-else role="status">Видеофайл недоступен на сервере</p>
 </template>

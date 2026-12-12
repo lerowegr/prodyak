@@ -1,5 +1,6 @@
 <script setup>
-import {computed} from 'vue'
+import {computed, watch} from 'vue'
+import {backupClip, clipUrl, preloadClips} from './clip-cache.js'
 import {trackName} from './track.js'
 import FinalBoard from './FinalBoard.vue'
 import StageVideo from './StageVideo.vue'
@@ -33,6 +34,17 @@ const showingClip = computed(() => props.video && clipId.value &&
 const sourceStill = computed(() => !revealing.value && !active.value?.play_question_clip
   ? active.value?.image : null)
 const autoplayClip = computed(() => revealing.value || !!active.value?.play_question_clip)
+const preloadOrder = computed(() => {
+  if (!props.video || (showingClip.value && autoplayClip.value)) return ''
+  const clips = new Set([clipId.value, ...(props.s.clip_preloads || [])])
+  return [...clips].filter(Boolean).join(',')
+})
+watch(preloadOrder, (order, _, cleanup) => {
+  if (!order) return
+  const request = new AbortController()
+  cleanup(() => request.abort())
+  preloadClips(order.split(','), request.signal)
+}, {immediate:true})
 const revealedTrack = computed(() => revealing.value ? trackName(active.value) : '')
 const subtitle = computed(()=>{
   const s=props.s
@@ -83,7 +95,8 @@ const subtitle = computed(()=>{
     <div class="questionmeta"><b>{{active.theme}}</b><span>{{active.value}} очков</span></div>
     <div v-if="showingClip" class="clipframe">
       <img v-if="sourceStill" class="clip" :src="'/media/'+sourceStill" alt="Кадр из задания">
-      <StageVideo v-else :src="'/clips/'+clipId+'.mp4'" :autoplay="autoplayClip" :sound="revealing && !silent"/>
+      <StageVideo v-else :src="clipUrl(clipId)" :backup="backupClip(clipId)" :youtube="active.youtube"
+        :poster="active.image ? '/media/'+active.image : null" :autoplay="autoplayClip" :sound="revealing && !silent"/>
     </div>
     <div v-else-if="s.phase==='reveal'" class="answerbody">
       <img v-if="active.answer_image || (!clipId && active.image)" class="answer-image"

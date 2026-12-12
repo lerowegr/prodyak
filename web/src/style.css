@@ -243,6 +243,9 @@ html:has(body.transparent),body.transparent{background:transparent!important}.si
 
 .clip-player { position:relative; width:100%; height:100%; min-height:0 }
 .clip-start { position:absolute; inset:auto 12px 12px; margin:auto; width:fit-content; max-width:calc(100% - 24px) }
+.clip-player iframe { border:0 }
+.clip-backup { position:absolute; top:8px; right:8px }
+.clip-failed { display:grid; height:100%; place-content:center; justify-items:center; gap:8px; text-align:center }
 .phase-reveal .answerbody:has(.answer-image) { display:grid; justify-items:center; gap:clamp(8px,1cqw,20px); text-align:center }
 .phase-reveal .answerbody .answer-image { max-height:min(37svh,32cqw); margin:0 }
 .phase-reveal .answerbody:has(.answer-image) h2 { font-size:clamp(19px,2.7cqw,46px) }
