@@ -1,5 +1,5 @@
 <script setup>
-import {ref,onMounted} from 'vue'
+import {ref,onMounted,watch} from 'vue'
 import {useSession} from './session.js'
 import Host from './Host.vue'
 import GameView from './GameView.vue'
@@ -8,6 +8,22 @@ const path=location.pathname.replace(/\/$/,'') || '/', home=path==='/', host=pat
 const player=path.startsWith('/player/'),studio=path.startsWith('/studio/')
 const {state:s,error,online,busy,locked,login,act}=useSession(path)
 const key=ref(''),seat=Number(path.split('/')[2])-1
+const betDraft=ref('')
+watch(() => s.value?.supergame?.session, () => {
+  betDraft.value = s.value?.supergame?.own_bet ?? ''
+})
+async function fullscreen() {
+  try {
+    if (document.fullscreenElement) await document.exitFullscreen()
+    else await document.documentElement.requestFullscreen()
+  } catch {
+    error.value = 'Полноэкранный режим недоступен. Используйте полноэкранный режим браузера.'
+  }
+}
+function submitBet(form) {
+  const bet = Number(new FormData(form).get('bet'))
+  act('final_bet',{bet,session:s.value.supergame.session})
+}
 onMounted(()=>{if(studio)document.body.classList.add('transparent')})
 </script>
 <template>
@@ -33,8 +49,14 @@ onMounted(()=>{if(studio)document.body.classList.add('transparent')})
   <Host v-if="host" :s="s" :act="act" :busy="busy"/>
   <Studio v-else-if="studio" :s="s" :layout="path.split('/')[2]"/>
   <main v-else class="stage" :class="{participant:player}"><GameView :s="s" video :silent="player"/>
+    <button v-if="!player" class="fullscreen-button" @click="fullscreen" title="Полноэкранный режим" aria-label="Полноэкранный режим">⛶</button>
     <section v-if="player" class="player-status"><div><small>Ваше место</small><b>{{s.names[seat]}}</b></div>
-      <span>{{s.phase==='speaking' && s.speaker===seat?'Вы отвечаете':'Физическая кнопка на площадке'}}</span>
+      <form v-if="s.supergame?.stage==='bets'" class="final-bet" @submit.prevent="submitBet($event.currentTarget)">
+        <label>Ваша ставка<input v-model.number="betDraft" name="bet" type="number" min="0" :max="Math.max(s.scores[seat],0)" step="1" required></label>
+        <button class="primary" :disabled="busy">Отправить ставку</button>
+        <small v-if="s.supergame.own_bet!==null" aria-live="polite">Принято: {{s.supergame.own_bet}}</small>
+      </form>
+      <span v-else-if="s.phase!=='supergame'">{{s.phase==='speaking' && s.speaker===seat?'Вы отвечаете':'Физическая кнопка на площадке'}}</span>
     </section>
   </main>
   <div v-if="!online" class="toast">Восстанавливаем связь…</div>

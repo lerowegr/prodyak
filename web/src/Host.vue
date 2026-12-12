@@ -1,6 +1,7 @@
 <script setup>
 import {ref,computed,watch,nextTick} from 'vue'
 import GameView from './GameView.vue'
+import FinalControls from './FinalControls.vue'
 import {trackName} from './track.js'
 const p=defineProps({s:Object,act:Function,busy:Boolean})
 const selected=ref(null), viewRound=ref(p.s.round), prompt=ref(''), answer=ref('')
@@ -61,6 +62,11 @@ function fillFinal(theme) {
         <a :href="link(i)" target="_blank">Открыть место ↗</a>
       </form><p aria-live="polite">{{copied}}</p>
     </template>
+    <FinalControls v-else-if="s.phase==='supergame'" :s="s" :act="act" :busy="busy"/>
+    <template v-else-if="s.phase==='round_intro'">
+      <h2>Раунд {{s.round}}</h2>
+      <button class="primary" :disabled="busy" @click="act('round_open')">Открыть поле раунда</button>
+    </template>
     <template v-else-if="s.phase==='board'">
       <div class="panelhead"><h2>Карточки</h2><select aria-label="Раунд для просмотра" v-model="viewRound" @change="clear"><option v-for="r in rounds" :value="r">Раунд {{r}}</option></select></div>
       <template v-if="choice">
@@ -79,7 +85,8 @@ function fillFinal(theme) {
       <p v-if="s.chooser!==null" class="hint">Выбирает {{s.names[s.chooser]}}</p>
       <template v-if="complete">
         <h2>Раунд завершён</h2>
-        <button v-if="rounds.some(r=>r>s.round)" class="primary" @click="act('advance')">Следующий раунд →</button>
+        <button v-if="rounds.some(r=>r>s.round)" class="primary" :disabled="busy" @click="act('advance')">Следующий раунд →</button>
+        <button v-else-if="s.finals.length===5 && !s.bonus" class="primary" :disabled="busy" @click="act('final_start')">Начать суперигру</button>
         <template v-else>
           <button :disabled="leaders!==1 || busy" class="primary" @click="act('finish')">Объявить победителя</button>
           <details><summary>Суперигра / вопрос при ничьей</summary>

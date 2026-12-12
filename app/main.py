@@ -64,7 +64,8 @@ def state(response: Response, authorization: str = Header(default="")):
             card.update(clip=clip, play_question_clip=clip.startswith("tt-"),
                         vertical=bool(q.get("vertical")))
         cards.append(card)
-    result = {k: v for k,v in s.items() if k not in ("questions", "finals")}
+    result = {k: v for k,v in s.items() if k not in ("questions", "finals", "supergame")}
+    result["supergame"] = game.public_supergame(s, role_id)
     result.update(rev=rev, questions=cards, role=role_id)
     if private:
         result.update(undo=undo, seats=[token(i) for i in range(3)], finals=s["finals"])
@@ -81,10 +82,13 @@ class Action(BaseModel):
 @app.post("/api/action")
 async def action(a: Action, authorization: str = Header(default="")):
     actor = role(authorization)
-    if actor != "host":
+    if type(actor) is int and a.op == "final_bet":
+        a.data = {**a.data, "seat": actor}
+    elif actor != "host":
         raise HTTPException(403, "Нужен пульт ведущей")
     try:
-        version = app.state.store.commit(a.rev, a.op, a.data, a.request_id)
+        request_id = f"{actor}:{a.request_id}" if a.request_id else None
+        version = app.state.store.commit(a.rev, a.op, a.data, request_id)
     except game.RuleError as e:
         raise HTTPException(409, str(e)) from e
     async with app.state.changed:

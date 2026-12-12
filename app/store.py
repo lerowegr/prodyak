@@ -48,7 +48,9 @@ class Store:
                 if receipt:
                     return receipt[0]
             rev, before = db.execute("SELECT rev,body FROM episode").fetchone()
-            game.require(revision == rev, "Игра уже изменилась")
+            # Bets can arrive at once. The supergame session and stage
+            # still have to match when each bet is written.
+            game.require(revision == rev or (op == "final_bet" and revision < rev), "Игра уже изменилась")
             if op == "undo":
                 previous = db.execute("SELECT id,body FROM history ORDER BY id DESC LIMIT 1").fetchone()
                 game.require(previous, "Нет действий для отмены")

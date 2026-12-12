@@ -57,7 +57,7 @@ export function useSession(path) {
       if (protectedPage && (path === '/host' ? next.role !== 'host' : next.role !== Number(path.split('/')[2])-1)) {
         throw new Error('Откройте ссылку для своего места')
       }
-      if (!state.value || next.rev >= state.value.rev) state.value = next
+      if (!state.value || next.rev > state.value.rev || next.role !== state.value.role) state.value = next
       locked.value = false
       online.value = true
     } catch (e) {

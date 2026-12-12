@@ -1,6 +1,7 @@
 <script setup>
 import {computed,ref,watch} from 'vue'
 import {trackName} from './track.js'
+import FinalBoard from './FinalBoard.vue'
 const props = defineProps({s:Object, host:Boolean, broadcast:Boolean, video:Boolean, silent:Boolean, selected:String, viewRound:Number})
 defineEmits(['pick'])
 const round = computed(()=>props.viewRound || props.s.round)
@@ -12,6 +13,12 @@ const board = computed(()=>themes.value.map(theme=>{
 }).filter(row=>row.cards.length))
 const done = computed(()=>cards.value.filter(q=>props.s.played.includes(q.id)).length)
 const active = computed(()=>props.s.questions.find(q=>q.id===props.s.active))
+const roundLabel = computed(() => {
+  if (props.s.phase === 'supergame') return 'Суперигра'
+  if (props.s.phase === 'finished') return 'Итоги'
+  if (active.value?.extra || cards.value[0]?.id.startsWith('extra-')) return 'Дополнительная игра'
+  return 'Раунд ' + String(round.value).padStart(2, '0')
+})
 const isUrl = v=>/^https?:\/\//i.test(v || '')
 const clipId = computed(() => active.value?.clip)
 const revealing = computed(() => props.s.phase === 'reveal')
@@ -35,11 +42,11 @@ const subtitle = computed(()=>{
 <template>
 <section class="gameview" :class="{'no-motion':!s.motion}">
   <div v-if="broadcast" class="broadcast-head">
-    <h1>{{s.phase==='board'?'Игровое поле':s.phase==='finished'?'Итоги игры':s.phase==='reveal'?'Ответ':'Вопрос'}}</h1>
+    <h1>{{s.phase==='board'?'Игровое поле':s.phase==='finished'?'Итоги игры':s.phase==='round_intro'?'Следующий раунд':s.phase==='supergame'?'Финал':s.phase==='reveal'?'Ответ':'Вопрос'}}</h1>
     <div><small v-if="s.phase==='board'">{{done}} / {{cards.length}} сыграно</small>
-      <span class="roundtag">{{cards[0]?.id.startsWith('extra-')?'Дополнительная игра':'Раунд '+String(round).padStart(2,'0')}}</span></div>
+      <span class="roundtag">{{roundLabel}}</span></div>
   </div>
-  <div v-else class="game-head"><div class="identity"><img src="/brand/logo.webp" alt="PRODяк"><b>Своя игра</b></div><span class="roundtag">{{ active?.extra || cards[0]?.id.startsWith('extra-') ? 'Дополнительная игра' : 'Раунд '+String(round).padStart(2,'0') }}</span></div>
+  <div v-else class="game-head"><div class="identity"><img src="/brand/logo.webp" alt="PRODяк"><b>Своя игра</b></div><span class="roundtag">{{roundLabel}}</span></div>
   <div v-if="s.phase==='board'" class="boardview">
     <div v-if="!broadcast" class="boardtitle"><h1>Игровое поле</h1><div class="count"><b>{{done}} / {{cards.length}}</b><span>сыграно</span></div></div>
     <div class="matrix">
@@ -56,7 +63,12 @@ const subtitle = computed(()=>{
       </div>
     </div>
   </div>
-  <div v-else-if="s.phase==='finished'" class="winner"><span class="roundtag">Победитель</span><h1>{{s.names[s.winner]}}</h1><strong>{{s.scores[s.winner]}} очков</strong></div>
+  <div v-else-if="s.phase==='round_intro'" class="round-intro"><h1>Раунд {{s.round}}</h1></div>
+  <FinalBoard v-else-if="s.phase==='supergame'" :s="s"/>
+  <div v-else-if="s.phase==='finished'" class="winner">
+    <div class="celebration" aria-hidden="true"><i v-for="i in 12" :key="i" :style="{'--particle':i}"></i></div>
+    <span class="roundtag">Победитель</span><h1>{{s.names[s.winner]}}</h1><strong>{{s.scores[s.winner]}} очков</strong>
+  </div>
   <article v-else-if="active" :key="active.id+'-'+revealing+'-'+s.replay" class="question" :class="['phase-'+s.phase, {'has-clip':showingClip}]">
     <div class="questionmeta"><b>{{active.theme}}</b><span>{{active.value}} очков</span></div>
     <div v-if="showingClip" class="clipframe">
