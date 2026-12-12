@@ -41,6 +41,9 @@ fi
 
 compose "$revision" build game
 
+release="$root/releases/$revision"
+python3 "$release/tools/sync_episode.py" "$release/episode" "$root/data"
+
 rollback() {
   local status=$?
   trap - EXIT
@@ -64,14 +67,14 @@ import json, sys
 state = json.load(sys.stdin)
 assert state["role"] == "screen" and state["questions"], "Пакет выпуска не загрузился"
 '
-for clip in tt-r20c{2,3,4,5,6}-01; do
-  curl --noproxy '*' -fsS --max-time 10 --range 0-31 "$base/clips/$clip.mp4" >/dev/null
+for clip in "$release"/episode/clips/*.mp4; do
+  curl --noproxy '*' -fsS --max-time 10 --range 0-31 "$base/clips/${clip##*/}" >/dev/null
 done
 
 printf '%s %s\n' "$revision" "$port" > deployed.tmp
 mv deployed.tmp deployed
 trap - EXIT
 
-printf 'Готово. Проверены игра и пять TikTok.\n'
+printf 'Готово. Проверены игра и все MP4 из выпуска.\n'
 printf 'Экран зала: http://82.22.38.111:%s/screen\n' "$port"
 printf 'Пульт Ксюши: http://82.22.38.111:%s/host\n' "$port"
