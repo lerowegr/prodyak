@@ -28,6 +28,43 @@ class GameTest(unittest.TestCase):
         self.assertEqual(self.store.read()[0], decided)
         self.assertEqual(self.store.read()[1]["scores"], [100, 0, 0])
 
+    def test_modifiers_open_separately_and_apply_once(self):
+        state = self.store.read()[1]
+        card = state["questions"][0]
+        self.act("adjust", seat=0, delta=100)
+        self.act("edit", id=card["id"], prompt="МОДИФИКАТОР", answer='"-67 баллов"')
+        self.act("select", id=card["id"])
+        self.assertEqual(self.store.read()[1]["phase"], "modifier")
+        self.act("modifier_apply", seat=0)
+        with self.assertRaises(RuleError):
+            self.act("modifier_apply", seat=0)
+        self.assertEqual(self.store.read()[1]["scores"], [33, 0, 0])
+        self.act("modifier_continue")
+        self.assertEqual(self.store.read()[1]["played"], [card["id"]])
+
+        self.act("reset")
+        self.act("edit", id=card["id"], prompt="ДАЙ ДРУГУ", answer="Ответ")
+        self.act("select", id=card["id"])
+        with self.assertRaises(RuleError):
+            self.act("modifier_apply", source=0, seat=0)
+        self.act("modifier_apply", source=0, seat=2)
+        self.act("modifier_continue")
+        state = self.store.read()[1]
+        self.assertEqual((state["phase"], state["speaker"]), ("speaking", 2))
+        with self.assertRaises(RuleError):
+            self.act("assign", seat=0)
+        self.act("correct")
+        self.assertEqual(self.store.read()[1]["scores"], [0, 0, 100])
+
+        self.act("reset")
+        self.act("adjust", seat=0, delta=200)
+        self.act("adjust", seat=1, delta=100)
+        self.act("edit", id=card["id"], prompt="МОДИФИКАТОР", answer="Поменяйся баллами с другим участником")
+        self.act("select", id=card["id"])
+        self.act("modifier_apply", source=0, seat=1)
+        self.act("modifier_continue")
+        self.assertEqual(self.store.read()[1]["scores"], [100, 200, 0])
+
     def test_simultaneous_host_assignments_and_undo_after_restart(self):
         self.act("select", id="demo-1")
         rev = self.store.read()[0]

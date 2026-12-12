@@ -48,10 +48,13 @@ onMounted(()=>{if(studio)document.body.classList.add('transparent')})
 <template v-else-if="s">
   <Host v-if="host" :s="s" :act="act" :busy="busy"/>
   <Studio v-else-if="studio" :s="s" :layout="path.split('/')[2]"/>
-  <main v-else class="stage" :class="{participant:player}"><GameView :s="s" video :silent="player"/>
+  <main v-else class="stage" :class="{participant:player}"><GameView :s="s" video/>
     <button v-if="!player" class="fullscreen-button" @click="fullscreen" title="Полноэкранный режим" aria-label="Полноэкранный режим">⛶</button>
     <section v-if="player" class="player-status"><div><small>Ваше место</small><b>{{s.names[seat]}}</b></div>
-      <form v-if="s.supergame?.stage==='bets'" class="final-bet" @submit.prevent="submitBet($event.currentTarget)">
+      <span v-if="s.supergame?.stage==='bets' && s.supergame.bet_locked" aria-live="polite">
+        Ставка зафиксирована: {{s.supergame.own_bet}}
+      </span>
+      <form v-else-if="s.supergame?.stage==='bets'" class="final-bet" @submit.prevent="submitBet($event.currentTarget)">
         <label>Ваша ставка<input v-model.number="betDraft" name="bet" type="number" min="0" :max="Math.max(s.scores[seat],0)" step="1" required></label>
         <button class="primary" :disabled="busy">Отправить ставку</button>
         <small v-if="s.supergame.own_bet!==null" aria-live="polite">Принято: {{s.supergame.own_bet}}</small>

@@ -81,10 +81,55 @@ def activate(s, q):
     s.update(active=q["id"], playing=False, replay=0, phase="reading", attempted=[], speaker=None, began=None, buzzed=None)
 
 
+def modifier_for(q):
+    prompt = q["prompt"].strip().casefold()
+    answer = q["answer"].strip().casefold()
+    if prompt == "дай другу":
+        return {"kind": "pass", "title": "Дай другу"}
+    if prompt == "модификатор":
+        penalty = re.fullmatch(r'["«]?[-−]\s*([1-9]\d{0,4})\s+баллов["»]?', answer)
+        if penalty:
+            points = int(penalty[1])
+            return {"kind": "penalty", "title": f"−{points} баллов", "points": points}
+        if answer == "поменяйся баллами с другим участником":
+            return {"kind": "swap", "title": "Обмен счётом"}
+    return None
+
+
+def apply_modifier(s, op, d):
+    require(s["phase"] == "modifier", "Модификатор уже закрыт")
+    modifier = s["modifier"]
+    kind = modifier["kind"]
+    if op == "modifier_apply":
+        require(not modifier["targets"], "Модификатор уже применён")
+        target = seat(d.get("seat"))
+        targets = [target]
+        if kind == "penalty":
+            s["scores"][target] -= modifier["points"]
+        else:
+            source = modifier["source"] if modifier["source"] is not None else seat(d.get("source"))
+            require(source != target, "Выберите другого участника")
+            modifier["source"] = source
+            if kind == "swap":
+                s["scores"][source], s["scores"][target] = s["scores"][target], s["scores"][source]
+                targets.append(source)
+        modifier["targets"] = targets
+    elif op == "modifier_continue":
+        require(modifier["targets"], "Сначала примените модификатор")
+        if kind == "pass":
+            s.update(phase="speaking", speaker=modifier["targets"][0], buzzed=time.time())
+        else:
+            s["played"].append(s["active"])
+            s.update(phase="board", active=None, modifier=None)
+
+
 def supergame(s, op, d):
     final = s["supergame"]
     stage = final["stage"]
-    if op == "final_exclude":
+    if op == "final_open":
+        require(stage == "intro", "Темы уже показаны")
+        final["stage"] = "topics"
+    elif op == "final_exclude":
         topic = d.get("topic")
         require(stage == "topics" and type(topic) is int and topic in final["remaining"], "Тема уже исключена")
         final["remaining"].remove(topic)
@@ -104,7 +149,10 @@ def supergame(s, op, d):
         i = seat(d.get("seat"))
         bet = d.get("bet")
         require(type(bet) is int and 0 <= bet <= max(s["scores"][i], 0), "Ставка должна быть от нуля до текущего счёта")
+        locks = final.setdefault("bet_locked", [False] * 3)
+        require(not locks[i], "Ведущая уже зафиксировала эту ставку")
         final["bets"][i] = bet
+        locks[i] = d.get("lock") is True
     elif op == "final_confirm":
         require(stage == "bets" and None not in final["bets"], "Нужны ставки всех троих")
         final["stage"] = "question"
@@ -138,7 +186,8 @@ def public_supergame(s, role):
     if stage in ("bets", "question", "reveal"):
         info["theme"] = final["topics"][remaining[0]]
     if stage == "bets" and type(role) is int:
-        info.update(session=final["session"], own_bet=final["bets"][role])
+        info.update(session=final["session"], own_bet=final["bets"][role],
+                    bet_locked=final.get("bet_locked", [False] * 3)[role])
     if stage in ("question", "reveal"):
         info["prompt"] = final["prompt"]
     if stage == "reveal":
@@ -158,6 +207,8 @@ def apply(s, op, d):
     elif op == "round_open":
         require(phase == "round_intro", "Раунд уже открыт")
         s["phase"] = "board"
+    elif op in ("modifier_apply", "modifier_continue"):
+        apply_modifier(s, op, d)
     elif op.startswith("final_") and op != "final_start":
         require(phase == "supergame", "Суперигра ещё не открыта")
         supergame(s, op, d)
@@ -169,6 +220,10 @@ def apply(s, op, d):
         else:
             require(item["round"] == s["round"], "Другой раунд")
             activate(s, item)
+            modifier = modifier_for(item)
+            s["modifier"] = None
+            if modifier:
+                s.update(phase="modifier", modifier={**modifier, "source": s["chooser"], "targets": []})
     elif op == "rename":
         name = text_field(d, "name", 64)
         require(board and name, "Введите имя на этапе выбора")
@@ -191,6 +246,8 @@ def apply(s, op, d):
         player = seat(d.get("seat"))
         require(phase in ("reading", "open", "speaking"), "Приём закрыт")
         require(player not in s["attempted"], "Этот игрок уже отвечал")
+        if s.get("modifier"):
+            require(player in s["modifier"]["targets"], "Вопрос передан другому участнику")
         if q.get("eligible") is not None:
             require(player in q["eligible"], "Вопрос для лидеров")
         s.update(speaker=player, phase="speaking", buzzed=time.time())
@@ -211,9 +268,9 @@ def apply(s, op, d):
             require(phase == "reveal", "Сначала покажите ответ")
             s["played"].append(s["active"])
         else:
-            require(q and not s["attempted"] and phase in ("reading", "open", "speaking")
+            require(q and not s["attempted"] and not s.get("modifier") and phase in ("reading", "open", "speaking")
                     and not q.get("extra"), "После оценки сначала отмените решение")
-        s.update(active=None, phase="board", speaker=None, attempted=[], began=None, buzzed=None)
+        s.update(active=None, phase="board", speaker=None, attempted=[], began=None, buzzed=None, modifier=None)
     elif op in ("advance", "extra", "finish", "final_start"):
         require(board and all(v["id"] in s["played"] for v in s["questions"] if v["round"] == s["round"]),
                 "В раунде остались вопросы")
@@ -228,8 +285,9 @@ def apply(s, op, d):
             topics = [card["theme"] for card in s["finals"]]
             require(len(topics) == len(set(topics)) == 5 and all(topics), "Нужны пять разных тем суперигры")
             s.update(phase="supergame", bonus=True, supergame={
-                "stage": "topics", "topics": topics, "remaining": list(range(5)),
-                "session": secrets.token_hex(8), "bets": [None] * 3, "correct": [None] * 3,
+                "stage": "intro", "topics": topics, "remaining": list(range(5)),
+                "session": secrets.token_hex(8), "bets": [None] * 3,
+                "bet_locked": [False] * 3, "correct": [None] * 3,
             })
         elif op == "finish":
             require(not later and len(leaders(s)) == 1, "Нужно определить одного победителя")

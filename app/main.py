@@ -52,14 +52,15 @@ def state(response: Response, authorization: str = Header(default="")):
     cards = []
     for q in s["questions"]:
         card = {k: q[k] for k in ("id", "round", "theme", "value")}
+        on_screen = q["id"] == s["active"] and s["phase"] != "modifier"
         if private:
             card.update(q, ready=game.ready(q))
-        elif q["id"] == s["active"]:
+        elif on_screen:
             card.update(prompt=q["prompt"], image=q.get("image"), eligible=q.get("eligible"))
             if s["phase"] == "reveal":
                 card["answer"] = q["answer"]
                 card["answer_image"] = q.get("answer_image")
-        if private or q["id"] == s["active"]:
+        if private or on_screen:
             clip = game.clip_id(q)
             card.update(clip=clip, play_question_clip=clip.startswith("tt-"),
                         vertical=bool(q.get("vertical")))
@@ -83,9 +84,11 @@ class Action(BaseModel):
 async def action(a: Action, authorization: str = Header(default="")):
     actor = role(authorization)
     if type(actor) is int and a.op == "final_bet":
-        a.data = {**a.data, "seat": actor}
+        a.data = {**a.data, "seat": actor, "lock": False}
     elif actor != "host":
         raise HTTPException(403, "Нужен пульт ведущей")
+    elif a.op == "final_bet":
+        a.data["lock"] = True
     try:
         request_id = f"{actor}:{a.request_id}" if a.request_id else None
         version = app.state.store.commit(a.rev, a.op, a.data, request_id)

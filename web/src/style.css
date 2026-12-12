@@ -95,7 +95,7 @@ html:has(body.transparent),body.transparent{background:transparent!important}.si
 @keyframes clip-in{from{opacity:0;transform:scale(.975)}to{opacity:1;transform:none}}
 @keyframes score-in{from{transform:scale(1.06)}to{transform:none}}
 @keyframes score-glow{from{box-shadow:inset 0 0 0 1px #a4e50000}to{box-shadow:inset 0 0 0 1px #a4e50055,0 0 1.2em #a4e5001f}}
-@keyframes winner-in{0%{opacity:0;transform:scale(.92) translateY(.5em)}65%{opacity:1;transform:scale(1.015)}100%{opacity:1;transform:none}}
+@keyframes winner-in{from{opacity:0}to{opacity:1}}
 .no-motion *{animation:none!important;transition:none!important}
 @media(min-width:950px) and (max-height:750px){.stage .gameview{padding:12px 20px}.stage .boardtitle{margin:1cqw 0}.stage .themerow>*,.stage .themerow .tile{min-height:7.7vh}.stage .scores{margin-top:1.2cqw}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
@@ -238,29 +238,30 @@ html:has(body.transparent),body.transparent{background:transparent!important}.si
   padding:.15em .5em;
 }
 :fullscreen .fullscreen-button:not(:focus-visible):not(:hover) { opacity:.15 }
-.winner { position:relative; isolation:isolate; overflow:hidden }
-.celebration {
-  position:absolute;
-  pointer-events:none;
-  inset:0;
-  z-index:-1;
-}
-.celebration i {
-  position:absolute;
-  width:clamp(6px,.8cqw,14px);
-  height:clamp(13px,1.5cqw,26px);
-  top:20%;
-  left:calc(var(--particle)*7.5%);
-  background:var(--pink);
-  animation:winner-confetti 1.2s ease-out both;
-  animation-delay:calc(var(--particle)*.033s);
-}
-.celebration i:nth-child(3n) { background:var(--lime) }
-.celebration i:nth-child(3n + 1) { background:#a27af3 }
-@keyframes winner-confetti {
-  from { opacity:0; transform:translate3d(0,0,0) rotate(0) scale(.5) }
-  20% { opacity:1 }
-  to { opacity:.35; transform:translate3d(2cqw,15cqw,0) rotate(330deg) scale(1) }
-}
 .mixgame .round-intro { min-height:0 }
 .mixgame .final-board { gap:.6cqw; padding:.6cqw 0 }
+
+.clip-player { position:relative; width:100%; height:100%; min-height:0 }
+.clip-start { position:absolute; inset:auto 12px 12px; margin:auto; width:fit-content; max-width:calc(100% - 24px) }
+.phase-reveal .answerbody:has(.answer-image) { display:grid; justify-items:center; gap:clamp(8px,1cqw,20px); text-align:center }
+.phase-reveal .answerbody .answer-image { max-height:min(37svh,32cqw); margin:0 }
+.phase-reveal .answerbody:has(.answer-image) h2 { font-size:clamp(19px,2.7cqw,46px) }
+.mixgame .phase-reveal .answerbody .answer-image { max-height:23cqw }
+.stage .gameview.final-intro { display:grid; align-items:center; min-height:calc(var(--app-height) - 6vw) }
+.mixgame .gameview.final-intro { grid-template-rows:1fr }
+.modifier-board {
+  display:grid;
+  align-content:center;
+  justify-items:start;
+  gap:clamp(8px,1.8cqw,32px);
+  min-height:min(32cqw,65vh);
+  padding:clamp(12px,2.4cqw,48px);
+  overflow-wrap:anywhere;
+  background:linear-gradient(112deg,#302026,#1b1b20);
+  border-left:5px solid var(--pink);
+  animation:card-reveal .45s cubic-bezier(.2,.85,.25,1);
+}
+.modifier-tag { text-transform:uppercase; letter-spacing:.09em; color:var(--pink); font-weight:750 }
+.modifier-board h1 { font-size:clamp(26px,6.8cqw,110px) }
+.modifier-board p { font-size:clamp(16px,2.3cqw,36px); color:var(--lime) }
+.mixgame .modifier-board { min-height:0 }

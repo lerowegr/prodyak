@@ -1,7 +1,8 @@
 <script setup>
-import {computed,ref,watch} from 'vue'
+import {computed} from 'vue'
 import {trackName} from './track.js'
 import FinalBoard from './FinalBoard.vue'
+import StageVideo from './StageVideo.vue'
 const props = defineProps({s:Object, host:Boolean, broadcast:Boolean, video:Boolean, silent:Boolean, selected:String, viewRound:Number})
 defineEmits(['pick'])
 const round = computed(()=>props.viewRound || props.s.round)
@@ -10,9 +11,10 @@ const themes = computed(()=>[...new Set(cards.value.map(q=>q.theme))])
 const board = computed(()=>themes.value.map(theme=>{
   const all=cards.value.filter(q=>q.theme===theme)
   return {theme, cards:all.map((q,col)=>({q,col})).filter(({q})=>!props.s.played.includes(q.id))}
-}).filter(row=>row.cards.length))
+}))
 const done = computed(()=>cards.value.filter(q=>props.s.played.includes(q.id)).length)
 const active = computed(()=>props.s.questions.find(q=>q.id===props.s.active))
+const finalIntro = computed(() => props.s.supergame?.stage === 'intro')
 const roundLabel = computed(() => {
   if (props.s.phase === 'supergame') return 'Суперигра'
   if (props.s.phase === 'finished') return 'Итоги'
@@ -28,19 +30,18 @@ const sourceStill = computed(() => !revealing.value && !active.value?.play_quest
   ? active.value?.image : null)
 const autoplayClip = computed(() => revealing.value || !!active.value?.play_question_clip)
 const revealedTrack = computed(() => revealing.value ? trackName(active.value) : '')
-const clipFailed = ref(false)
-watch(() => [active.value?.id, revealing.value, props.s.replay], () => {
-  clipFailed.value = false
-})
 const subtitle = computed(()=>{
   const s=props.s
   if (s.phase==='speaking') return 'Отвечает · '+s.names[s.speaker]
   if (s.phase==='judged') return 'Верно · '+s.names[s.speaker]
-  return {reading: s.attempted.length ? 'Неверно · слово соперникам' : 'Ведущая выбирает отвечающего',open:'Ведущая выбирает отвечающего',reveal:'Правильный ответ'}[s.phase]
+  if (s.phase==='reading' && s.attempted.length) return s.modifier ? 'Неверно' : 'Неверно · слово соперникам'
+  return s.phase==='reveal' ? 'Правильный ответ' : ''
 })
 </script>
 <template>
-<section class="gameview" :class="{'no-motion':!s.motion}">
+<section class="gameview" :class="{'no-motion':!s.motion,'final-intro':finalIntro}">
+  <div v-if="finalIntro" class="round-intro"><h1>Суперигра</h1></div>
+  <template v-else>
   <div v-if="broadcast" class="broadcast-head">
     <h1>{{s.phase==='board'?'Игровое поле':s.phase==='finished'?'Итоги игры':s.phase==='round_intro'?'Следующий раунд':s.phase==='supergame'?'Финал':s.phase==='reveal'?'Ответ':'Вопрос'}}</h1>
     <div><small v-if="s.phase==='board'">{{done}} / {{cards.length}} сыграно</small>
@@ -52,7 +53,7 @@ const subtitle = computed(()=>{
     <div class="matrix">
       <div v-for="(rowData,row) in board" :key="rowData.theme" class="themerow" :style="{'--row':row}">
         <h3>{{rowData.theme}}</h3>
-        <div class="tiles">
+        <div v-if="rowData.cards.length" class="tiles">
           <component :is="host?'button':'div'" v-for="entry in rowData.cards" :key="entry.q.id" class="tile"
             :class="['tile-v'+(entry.col%3), {chosen:selected===entry.q.id,draft:host&&!entry.q.ready}]"
             :style="{'--row':row,'--col':entry.col,'--slot':entry.col+1}"
@@ -64,30 +65,33 @@ const subtitle = computed(()=>{
     </div>
   </div>
   <div v-else-if="s.phase==='round_intro'" class="round-intro"><h1>Раунд {{s.round}}</h1></div>
+  <article v-else-if="s.phase==='modifier'" class="modifier-board"
+    :key="s.active+'-'+s.modifier.targets.join(',')">
+    <span class="modifier-tag">Модификатор</span>
+    <h1>{{s.modifier.title}}</h1>
+    <p v-if="s.modifier.targets.length">{{s.modifier.targets.map(i=>s.names[i]).join(' ↔ ')}}</p>
+  </article>
   <FinalBoard v-else-if="s.phase==='supergame'" :s="s"/>
   <div v-else-if="s.phase==='finished'" class="winner">
-    <div class="celebration" aria-hidden="true"><i v-for="i in 12" :key="i" :style="{'--particle':i}"></i></div>
     <span class="roundtag">Победитель</span><h1>{{s.names[s.winner]}}</h1><strong>{{s.scores[s.winner]}} очков</strong>
   </div>
   <article v-else-if="active" :key="active.id+'-'+revealing+'-'+s.replay" class="question" :class="['phase-'+s.phase, {'has-clip':showingClip}]">
     <div class="questionmeta"><b>{{active.theme}}</b><span>{{active.value}} очков</span></div>
     <div v-if="showingClip" class="clipframe">
       <img v-if="sourceStill" class="clip" :src="'/media/'+sourceStill" alt="Кадр из задания">
-      <video v-else-if="!clipFailed" class="clip" :src="'/clips/'+clipId+'.mp4'"
-        preload="auto" :autoplay="autoplayClip" :muted="silent || !revealing" :controls="revealing && !silent" playsinline
-        @error="clipFailed=true"/>
-      <p v-else role="status">Видеофайл недоступен на сервере</p>
+      <StageVideo v-else :src="'/clips/'+clipId+'.mp4'" :autoplay="autoplayClip" :sound="revealing && !silent"/>
     </div>
     <div v-else-if="s.phase==='reveal'" class="answerbody">
+      <img v-if="active.answer_image || (!clipId && active.image)" class="answer-image"
+        :src="'/media/'+(active.answer_image || active.image)" alt="Иллюстрация к ответу">
       <h2>{{revealedTrack || (clipId ? 'Видеоответ' : active.answer)}}</h2>
-      <img v-if="active.answer_image" class="answer-image" :src="'/media/'+active.answer_image" alt="Иллюстрация к ответу">
       <a v-if="host && isUrl(active.answer)" :href="active.answer" target="_blank" rel="noopener noreferrer">Открыть ролик ↗</a>
     </div>
     <div v-else class="promptbody" :class="{illustrated:active.image}">
       <img v-if="active.image" :src="'/media/'+active.image" alt="Иллюстрация к вопросу">
-      <h2 v-if="active.prompt" :class="{'long-question':active.prompt.length>320}">{{active.prompt}}</h2>
+      <h2 v-if="active.prompt && s.modifier?.kind!=='pass'" :class="{'long-question':active.prompt.length>320}">{{active.prompt}}</h2>
     </div>
-    <div class="signal" aria-live="polite">
+    <div v-if="subtitle || (showingClip && revealedTrack)" class="signal" aria-live="polite">
       {{subtitle}}<strong v-if="showingClip && revealedTrack" class="track-title">{{revealedTrack}}</strong>
     </div>
   </article>
@@ -96,5 +100,6 @@ const subtitle = computed(()=>{
       <small>Игрок 0{{i+1}}</small><b>{{name}}</b><strong :key="s.scores[i]">{{s.scores[i]}}</strong>
     </div>
   </div>
+  </template>
 </section>
 </template>

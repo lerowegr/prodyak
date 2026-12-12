@@ -37,6 +37,8 @@ class SupergameTest(unittest.TestCase):
             for i, score in enumerate([500, 300, 100]):
                 act("adjust", seat=i, delta=score)
             act("final_start")
+            self.assertEqual(public_supergame(state(), "screen"), {"stage": "intro"})
+            act("final_open")
             for i in range(4):
                 view = public_supergame(state(), "screen")
                 self.assertEqual(view["turn"], i % 3)
@@ -53,6 +55,10 @@ class SupergameTest(unittest.TestCase):
                 act("final_confirm")
             for i, bet in enumerate([350, 200, 0]):
                 store.commit(revision, "final_bet", dict(session=session, seat=i, bet=bet))
+            act("final_bet", session=session, seat=1, bet=200, lock=True)
+            self.assertTrue(public_supergame(state(), 1)["bet_locked"])
+            with self.assertRaises(RuleError):
+                act("final_bet", session=session, seat=1, bet=100)
             self.assertEqual(public_supergame(state(), 1)["own_bet"], 200)
             self.assertEqual(public_supergame(state(), "screen"), {"stage": "bets", "theme": "Тема 4"})
             self.assertEqual(public_supergame(state(), "host")["bets"], [350, 200, 0])

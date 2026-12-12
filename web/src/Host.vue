@@ -2,6 +2,7 @@
 import {ref,computed,watch,nextTick} from 'vue'
 import GameView from './GameView.vue'
 import FinalControls from './FinalControls.vue'
+import ModifierControls from './ModifierControls.vue'
 import {trackName} from './track.js'
 const p=defineProps({s:Object,act:Function,busy:Boolean})
 const selected=ref(null), viewRound=ref(p.s.round), prompt=ref(''), answer=ref('')
@@ -63,6 +64,7 @@ function fillFinal(theme) {
       </form><p aria-live="polite">{{copied}}</p>
     </template>
     <FinalControls v-else-if="s.phase==='supergame'" :s="s" :act="act" :busy="busy"/>
+    <ModifierControls v-else-if="s.phase==='modifier'" :key="s.active" :s="s" :act="act" :busy="busy"/>
     <template v-else-if="s.phase==='round_intro'">
       <h2>Раунд {{s.round}}</h2>
       <button class="primary" :disabled="busy" @click="act('round_open')">Открыть поле раунда</button>
@@ -112,7 +114,7 @@ function fillFinal(theme) {
           <p v-else>{{active.answer}}</p>
         </template>
       </div>
-      <div v-if="['reading','open','speaking'].includes(s.phase)">
+      <div v-if="!s.modifier && ['reading','open','speaking'].includes(s.phase)">
         <small>Кто первым нажал физическую кнопку?</small><div class="assign"><button v-for="(n,i) in s.names" :disabled="!eligible(i) || busy || s.speaker===i" @click="act('assign',{seat:i})">{{n}}</button></div>
       </div>
       <div v-if="s.phase==='speaking'" class="btns"><button class="primary" :disabled="busy" @click="act('correct')">Верно +{{active.value}}</button><button :disabled="busy" @click="act('wrong')">Неверно −{{active.value}}</button></div>
@@ -120,7 +122,7 @@ function fillFinal(theme) {
       <button v-if="s.phase==='reveal' && active.clip" :disabled="busy" @click="act('play')">{{s.playing?'Скрыть ролик':'Воспроизвести на экране'}}</button>
       <button v-if="s.motion" :disabled="busy" @click="act('replay')">Повторить показ</button>
       <button v-if="s.phase==='reveal'" class="primary" :disabled="busy" @click="act('close')">Вернуться на поле →</button>
-      <button v-if="!s.attempted.length && !active.extra && ['reading','open','speaking'].includes(s.phase)" :disabled="busy" @click="act('defer')">Отложить вопрос</button>
+      <button v-if="!s.modifier && !s.attempted.length && !active.extra && ['reading','open','speaking'].includes(s.phase)" :disabled="busy" @click="act('defer')">Отложить вопрос</button>
     </template>
     <h2 v-else>Игра завершена</h2>
     <div v-if="choice && s.phase==='board'" class="mobilecardbar" aria-label="Действия с карточкой">

@@ -30,7 +30,8 @@ function saveBet(seat, form) {
 
 <template>
   <h2>Суперигра</h2>
-  <template v-if="final.stage==='topics'">
+  <button v-if="final.stage==='intro'" class="primary" :disabled="busy" @click="act('final_open')">Показать темы</button>
+  <template v-else-if="final.stage==='topics'">
     <p class="hint">Исключает {{s.names[(5-final.remaining.length)%3]}}</p>
     <div class="final-controls">
       <button v-for="i in final.remaining" :key="i" :disabled="busy" @click="act('final_exclude',{topic:i})">
@@ -47,8 +48,9 @@ function saveBet(seat, form) {
   <template v-else-if="final.stage==='bets'">
     <p class="hint">Председатели вводят ставки по своим ссылкам. При необходимости внесите их здесь.</p>
     <form v-for="(name,i) in s.names" :key="i" class="final-bet" @submit.prevent="saveBet(i,$event.currentTarget)">
-      <label>{{name}}<input v-model.number="betDrafts[i]" name="bet" type="number" min="0" :max="Math.max(s.scores[i],0)" step="1" required></label>
-      <button :disabled="busy">Записать ставку</button>
+      <label>{{name}}<input v-model.number="betDrafts[i]" name="bet" type="number" min="0"
+        :max="Math.max(s.scores[i],0)" step="1" :disabled="final.bet_locked?.[i]" required></label>
+      <button :disabled="busy || final.bet_locked?.[i]">{{final.bet_locked?.[i]?'Зафиксировано':'Записать ставку'}}</button>
     </form>
     <button class="primary" :disabled="busy || final.bets.includes(null)" @click="act('final_confirm')">Подтвердить ставки и показать вопрос</button>
   </template>
