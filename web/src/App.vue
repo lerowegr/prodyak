@@ -32,7 +32,7 @@ onMounted(()=>{if(studio)document.body.classList.add('transparent')})
 <template v-else-if="s">
   <Host v-if="host" :s="s" :act="act" :busy="busy"/>
   <Studio v-else-if="studio" :s="s" :layout="path.split('/')[2]"/>
-  <main v-else class="stage" :class="{participant:player}"><GameView :s="s" :video="!player"/>
+  <main v-else class="stage" :class="{participant:player}"><GameView :s="s" video :silent="player"/>
     <section v-if="player" class="player-status"><div><small>Ваше место</small><b>{{s.names[seat]}}</b></div>
       <span>{{s.phase==='speaking' && s.speaker===seat?'Вы отвечаете':'Физическая кнопка на площадке'}}</span>
     </section>

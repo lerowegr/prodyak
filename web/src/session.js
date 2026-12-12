@@ -1,5 +1,15 @@
 import {ref, onMounted, onBeforeUnmount} from 'vue'
 
+async function fetchWithTimeout(url, options) {
+  const controller = new AbortController()
+  const timer = setTimeout(() => controller.abort(), 4500)
+  try {
+    return await fetch(url, {...options, signal:controller.signal})
+  } finally {
+    clearTimeout(timer)
+  }
+}
+
 function startParam() {
   const raw = window.Telegram?.WebApp?.initDataUnsafe?.start_param
     || new URLSearchParams(location.search).get('tgWebAppStartParam')
@@ -33,10 +43,14 @@ export function useSession(path) {
   const protectedPage = path === '/host' || path.startsWith('/player/')
   const locked = ref(protectedPage && !credential)
   let socket, reconnect, fallback, disposed = false
+  let reading = 0
   function headers() { return credential ? {Authorization: 'Bearer ' + credential} : {} }
   async function refresh() {
+    const readingCredential = credential
+    reading += 1
     try {
-      const r = await fetch('/api/state', {headers:headers(), cache:'no-store'})
+      const r = await fetchWithTimeout('/api/state', {headers:headers(), cache:'no-store'})
+      if (readingCredential !== credential) return
       if (r.status === 403) throw new Error('Проверьте код доступа')
       if (!r.ok) throw new Error('Сервер недоступен')
       const next = await r.json()
@@ -47,9 +61,14 @@ export function useSession(path) {
       locked.value = false
       online.value = true
     } catch (e) {
+      if (readingCredential !== credential) return
       online.value = false
-      if (protectedPage && !state.value) locked.value = true
-      error.value = e.message
+      if (!state.value) {
+        if (protectedPage && e.name !== 'AbortError' && !(e instanceof TypeError)) locked.value = true
+        error.value = e instanceof TypeError || e.name === 'AbortError' ? 'Связь с сервером прервалась' : e.message
+      }
+    } finally {
+      reading -= 1
     }
   }
   async function login(key) {
@@ -65,7 +84,6 @@ export function useSession(path) {
     }
     socket.onclose = () => {
       if (disposed) return
-      online.value = false
       reconnect = setTimeout(connect, 1200)
     }
   }
@@ -73,15 +91,22 @@ export function useSession(path) {
     if (busy.value || !state.value) return false
     busy.value = true
     error.value = ''
+    const request_id = Array.from(crypto.getRandomValues(new Uint8Array(16)),
+      value => value.toString(16).padStart(2, '0')).join('')
+    const options = {method:'POST', headers:{...headers(), 'Content-Type':'application/json'},
+      body: JSON.stringify({rev:state.value.rev, op, data, request_id})}
     try {
-      const r = await fetch('/api/action', {method:'POST',
-        headers:{...headers(), 'Content-Type':'application/json'},
-        body: JSON.stringify({rev:state.value.rev, op, data})})
-      if (!r.ok) throw new Error((await r.json()).detail)
+      let r = await fetchWithTimeout('/api/action', options).catch(() => null)
+      if (!r || r.status >= 500) r = await fetchWithTimeout('/api/action', options)
+      if (!r.ok) {
+        const detail = await r.json().catch(() => null)
+        throw new Error(detail?.detail || 'Сервер не подтвердил команду')
+      }
       await refresh()
       return true
     } catch (e) {
-      error.value = e.message
+      error.value = e instanceof TypeError || e.name === 'AbortError'
+        ? 'Связь прервалась. Проверьте текущее состояние игры.' : e.message
       await refresh()
       return false
     } finally { busy.value = false }
@@ -98,7 +123,8 @@ export function useSession(path) {
     if (path === '/') return
     if (!locked.value) refresh()
     connect()
-    fallback = setInterval(() => { if (!locked.value && socket.readyState !== WebSocket.OPEN) refresh() }, 2000)
+    // Poll even with an open socket: proxies can leave a connection open without delivering events.
+    fallback = setInterval(() => { if (!locked.value && !reading) refresh() }, 1000)
     document.addEventListener('visibilitychange', wake)
     window.addEventListener('online', wake)
     window.addEventListener('pageshow', wake)

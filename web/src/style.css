@@ -104,6 +104,7 @@ html:has(body.transparent),body.transparent{background:transparent!important}.si
 .stage .gameview:has(.has-clip){display:grid;grid-template-rows:auto minmax(0,1fr) auto;min-height:0;flex:1}
 .question.has-clip{display:grid;grid-template-rows:auto minmax(0,1fr) auto;min-height:0;padding:1cqw 0}
 .clipframe{display:grid;place-items:center;min-height:0;min-width:0;background:#000}
+.hostboard .clipframe{height:min(40svh,42cqw)}
 .clip{display:block;width:100%;height:100%;min-height:0;object-fit:contain;animation:clip-in .3s ease-out}
 .track-title{display:block;color:var(--paper);font-size:clamp(16px,2.4cqw,42px);line-height:1.2;overflow-wrap:anywhere}
 .panel .reset-game{color:#ff9ebe;border-color:#a04967}

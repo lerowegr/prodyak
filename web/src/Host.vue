@@ -46,7 +46,7 @@ function fillFinal(theme) {
 <nav class="toolbar"><a href="/">← Студия</a><b>Пульт Ксюши</b><a href="/screen" target="_blank">Экран зала ↗</a></nav>
 <div class="hostlayout" :class="{'has-choice':choice}">
   <div ref="boardEl" class="hostboard">
-    <GameView :s="s" host :selected="selected" :view-round="s.phase==='board'?viewRound:s.round" @pick="q=>{tab='game';pick(q)}"/>
+    <GameView :s="s" host video silent :selected="selected" :view-round="s.phase==='board'?viewRound:s.round" @pick="q=>{tab='game';pick(q)}"/>
   </div>
   <aside ref="panelEl" class="panel">
     <div class="tabs"><button :class="{on:tab==='game'}" @click="tab='game'">Игра</button><button :class="{on:tab==='seats'}" @click="tab='seats'">Участники</button></div>

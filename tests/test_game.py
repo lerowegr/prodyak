@@ -17,6 +17,17 @@ class GameTest(unittest.TestCase):
     def act(self, op, **data):
         return self.store.commit(self.store.read()[0], op, data)
 
+    def test_retry_after_lost_response_does_not_repeat_command(self):
+        self.act("select", id="demo-1")
+        self.act("assign", seat=0)
+        rev = self.store.read()[0]
+        request = "f" * 32
+        decided = self.store.commit(rev, "correct", {}, request)
+        self.store = Store(self.store.path)
+        self.assertEqual(self.store.commit(rev, "correct", {}, request), decided)
+        self.assertEqual(self.store.read()[0], decided)
+        self.assertEqual(self.store.read()[1]["scores"], [100, 0, 0])
+
     def test_simultaneous_host_assignments_and_undo_after_restart(self):
         self.act("select", id="demo-1")
         rev = self.store.read()[0]

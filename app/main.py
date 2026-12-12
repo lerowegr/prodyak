@@ -75,6 +75,7 @@ class Action(BaseModel):
     rev: int
     op: str = Field(max_length=20)
     data: dict = Field(default_factory=dict)
+    request_id: str | None = Field(default=None, pattern=r"^[a-f0-9]{32}$")
 
 
 @app.post("/api/action")
@@ -83,7 +84,7 @@ async def action(a: Action, authorization: str = Header(default="")):
     if actor != "host":
         raise HTTPException(403, "Нужен пульт ведущей")
     try:
-        version = app.state.store.commit(a.rev, a.op, a.data)
+        version = app.state.store.commit(a.rev, a.op, a.data, a.request_id)
     except game.RuleError as e:
         raise HTTPException(409, str(e)) from e
     async with app.state.changed:

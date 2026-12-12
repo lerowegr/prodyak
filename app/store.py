@@ -18,6 +18,7 @@ class Store:
             db.executescript("""
                 CREATE TABLE IF NOT EXISTS episode (id INTEGER PRIMARY KEY, rev INTEGER, body TEXT);
                 CREATE TABLE IF NOT EXISTS history (id INTEGER PRIMARY KEY, body TEXT);
+                CREATE TABLE IF NOT EXISTS command_receipts (key TEXT PRIMARY KEY, rev INTEGER);
             """)
             if not db.execute("SELECT 1 FROM episode").fetchone():
                 source = self.path / "pack.json"
@@ -39,9 +40,13 @@ class Store:
                 "SELECT rev, body, EXISTS(SELECT 1 FROM history) FROM episode").fetchone()
             return rev, json.loads(body), bool(undo)
 
-    def commit(self, revision, op, data):
+    def commit(self, revision, op, data, request_id=None):
         with closing(sqlite3.connect(self.db)) as db, db:
             db.execute("BEGIN IMMEDIATE")
+            if request_id:
+                receipt = db.execute("SELECT rev FROM command_receipts WHERE key=?", (request_id,)).fetchone()
+                if receipt:
+                    return receipt[0]
             rev, before = db.execute("SELECT rev,body FROM episode").fetchone()
             game.require(revision == rev, "Игра уже изменилась")
             if op == "undo":
@@ -55,4 +60,7 @@ class Store:
                 new = json.dumps(state, ensure_ascii=False)
                 db.execute("INSERT INTO history(body) VALUES(?)", (before,))
             db.execute("UPDATE episode SET rev=?,body=? WHERE id=1", (rev+1,new))
+            if request_id:
+                db.execute("INSERT INTO command_receipts VALUES(?,?)", (request_id, rev+1))
+                db.execute("DELETE FROM command_receipts WHERE rev<=?", (rev-1000,))
         return rev+1

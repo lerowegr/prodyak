@@ -1,7 +1,7 @@
 <script setup>
 import {computed,ref,watch} from 'vue'
 import {trackName} from './track.js'
-const props = defineProps({s:Object, host:Boolean, broadcast:Boolean, video:Boolean, selected:String, viewRound:Number})
+const props = defineProps({s:Object, host:Boolean, broadcast:Boolean, video:Boolean, silent:Boolean, selected:String, viewRound:Number})
 defineEmits(['pick'])
 const round = computed(()=>props.viewRound || props.s.round)
 const cards = computed(()=>props.s.questions.filter(q=>q.round===round.value))
@@ -62,7 +62,7 @@ const subtitle = computed(()=>{
     <div v-if="showingClip" class="clipframe">
       <img v-if="sourceStill" class="clip" :src="'/media/'+sourceStill" alt="Кадр из задания">
       <video v-else-if="!clipFailed" class="clip" :src="'/clips/'+clipId+'.mp4'"
-        preload="auto" :autoplay="autoplayClip" :muted="!revealing" :controls="revealing" playsinline
+        preload="auto" :autoplay="autoplayClip" :muted="silent || !revealing" :controls="revealing && !silent" playsinline
         @error="clipFailed=true"/>
       <p v-else role="status">Видеофайл недоступен на сервере</p>
     </div>
