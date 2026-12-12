@@ -16,13 +16,16 @@ const chosen = computed(() => modifier.value.source ?? source.value)
         <option v-for="(name,i) in s.names" :key="i" :value="i">{{name}}</option>
       </select>
     </label>
-    <p class="hint">{{modifier.kind==='penalty'?'У кого вычесть баллы?':modifier.kind==='pass'?'Кому передать вопрос?':'С кем поменяться счётом?'}}</p>
+    <p class="hint">{{modifier.kind==='penalty'?'Кого выбрал игрок?':modifier.kind==='pass'?'Кому передать вопрос?':'С кем поменяться счётом?'}}</p>
     <div class="assign">
       <button v-for="(name,i) in s.names" :key="i"
         :disabled="busy || (modifier.kind!=='penalty' && (chosen===null || chosen===i))"
         @click="act('modifier_apply',{seat:i,source:chosen})">{{name}}</button>
     </div>
   </template>
+  <button v-else-if="modifier.kind==='penalty' && modifier.scored===false" class="primary" :disabled="busy" @click="act('modifier_score')">
+    Списать {{modifier.points}} баллов
+  </button>
   <button v-else class="primary" :disabled="busy" @click="act('modifier_continue')">
     {{modifier.kind==='pass'?'Показать вопрос':'Вернуться на поле →'}}
   </button>

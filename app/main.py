@@ -66,6 +66,9 @@ def state(response: Response, authorization: str = Header(default="")):
                         vertical=bool(q.get("vertical")))
         cards.append(card)
     result = {k: v for k,v in s.items() if k not in ("questions", "finals", "supergame")}
+    modifier = s.get("modifier")
+    if not private and modifier and modifier["kind"] == "penalty" and not modifier["targets"]:
+        result["modifier"] = {"title": "Модификатор", "targets": []}
     result["supergame"] = game.public_supergame(s, role_id)
     result.update(rev=rev, questions=cards, role=role_id)
     if private:

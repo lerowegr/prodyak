@@ -105,7 +105,7 @@ def apply_modifier(s, op, d):
         target = seat(d.get("seat"))
         targets = [target]
         if kind == "penalty":
-            s["scores"][target] -= modifier["points"]
+            modifier["scored"] = False
         else:
             source = modifier["source"] if modifier["source"] is not None else seat(d.get("source"))
             require(source != target, "Выберите другого участника")
@@ -114,8 +114,14 @@ def apply_modifier(s, op, d):
                 s["scores"][source], s["scores"][target] = s["scores"][target], s["scores"][source]
                 targets.append(source)
         modifier["targets"] = targets
+    elif op == "modifier_score":
+        require(kind == "penalty" and modifier["targets"], "Сначала выберите участника для списания")
+        require(not modifier.get("scored", True), "Штраф уже списан")
+        s["scores"][modifier["targets"][0]] -= modifier["points"]
+        modifier["scored"] = True
     elif op == "modifier_continue":
         require(modifier["targets"], "Сначала примените модификатор")
+        require(kind != "penalty" or modifier.get("scored", True), "Сначала спишите баллы")
         if kind == "pass":
             s.update(phase="speaking", speaker=modifier["targets"][0], buzzed=time.time())
         else:
@@ -207,7 +213,7 @@ def apply(s, op, d):
     elif op == "round_open":
         require(phase == "round_intro", "Раунд уже открыт")
         s["phase"] = "board"
-    elif op in ("modifier_apply", "modifier_continue"):
+    elif op in ("modifier_apply", "modifier_score", "modifier_continue"):
         apply_modifier(s, op, d)
     elif op.startswith("final_") and op != "final_start":
         require(phase == "supergame", "Суперигра ещё не открыта")

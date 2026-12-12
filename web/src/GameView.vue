@@ -14,6 +14,10 @@ const board = computed(()=>themes.value.map(theme=>{
 }))
 const done = computed(()=>cards.value.filter(q=>props.s.played.includes(q.id)).length)
 const active = computed(()=>props.s.questions.find(q=>q.id===props.s.active))
+const modifierTitle = computed(() => {
+  const modifier = props.s.modifier
+  return modifier?.kind === 'penalty' && !modifier.targets.length ? 'Модификатор' : modifier?.title
+})
 const finalIntro = computed(() => props.s.supergame?.stage === 'intro')
 const roundLabel = computed(() => {
   if (props.s.phase === 'supergame') return 'Суперигра'
@@ -67,8 +71,8 @@ const subtitle = computed(()=>{
   <div v-else-if="s.phase==='round_intro'" class="round-intro"><h1>Раунд {{s.round}}</h1></div>
   <article v-else-if="s.phase==='modifier'" class="modifier-board"
     :key="s.active+'-'+s.modifier.targets.join(',')">
-    <span class="modifier-tag">Модификатор</span>
-    <h1>{{s.modifier.title}}</h1>
+    <span v-if="modifierTitle!=='Модификатор'" class="modifier-tag">Модификатор</span>
+    <h1>{{modifierTitle}}</h1>
     <p v-if="s.modifier.targets.length">{{s.modifier.targets.map(i=>s.names[i]).join(' ↔ ')}}</p>
   </article>
   <FinalBoard v-else-if="s.phase==='supergame'" :s="s"/>

@@ -38,6 +38,12 @@ class GameTest(unittest.TestCase):
         self.act("modifier_apply", seat=0)
         with self.assertRaises(RuleError):
             self.act("modifier_apply", seat=0)
+        self.assertEqual(self.store.read()[1]["scores"], [100, 0, 0])
+        with self.assertRaises(RuleError):
+            self.act("modifier_continue")
+        self.act("modifier_score")
+        with self.assertRaises(RuleError):
+            self.act("modifier_score")
         self.assertEqual(self.store.read()[1]["scores"], [33, 0, 0])
         self.act("modifier_continue")
         self.assertEqual(self.store.read()[1]["played"], [card["id"]])
